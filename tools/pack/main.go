@@ -151,7 +151,7 @@ func main() {
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>` + ver + `</string>
 <key>CFBundleVersion</key><string>` + ver + `</string>
-<key>LSMinimumSystemVersion</key><string>12.0</string>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSUIElement</key><true/>
 <key>NSAppleEventsUsageDescription</key><string>用來讀取 Spotify 和「音樂」正在播放的歌曲。</string>
 </dict></plist>

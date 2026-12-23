@@ -18,7 +18,7 @@
 
 **Windows**（10 的 1809 版以上）：執行 `obs-now-playing.exe`。跳出「Windows 已保護您的電腦」時，按「其他資訊」再按「仍要執行」，因為程式沒有付費簽章。
 
-**Mac**（12 以上）：把 `OBS Now Playing.app` 放進「應用程式」。程式沒有付費簽章，第一次打開被擋時，在終端機執行一次：
+**Mac**（13 以上）：把 `OBS Now Playing.app` 放進「應用程式」。程式沒有付費簽章，第一次打開被擋時，在終端機執行一次：
 
 ```
 xattr -cr "/Applications/OBS Now Playing.app"
