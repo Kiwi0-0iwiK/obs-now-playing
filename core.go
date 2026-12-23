@@ -44,6 +44,7 @@ type source struct {
 	polled   time.Time
 	artKey   string
 	site     string
+	tabArt   string // 擴充功能給的封面網址
 	artID    string
 	artTries int
 }
@@ -243,7 +244,15 @@ func (c *core) update(tracks []Track, err error, now time.Time) (changed bool) {
 			changed = true
 		}
 		if key != s.key {
-			s.site = ""
+			s.site, s.tabArt = "", ""
+		}
+		if t.Art == nil { // 系統沒給封面（例如 Mac 的瀏覽器），用擴充功能給的
+			if u := c.tabArt(id, t.Title, now); u != "" {
+				s.tabArt = u
+			}
+			if u := s.tabArt; u != "" {
+				t.ArtID, t.Art = u, func() []byte { return loadArt(u) }
+			}
 		}
 		if key != s.key || t.ArtID != s.artID {
 			s.artTries = 0

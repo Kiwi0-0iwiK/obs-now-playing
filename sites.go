@@ -80,6 +80,17 @@ next:
 	return best
 }
 
+// tabArt 找出同一首歌的分頁封面。只比對歌名：分頁標題會比歌曲資訊早換，那時的封面還是上一首的。
+// 暫停後分頁不在清單裡會回傳空字串，由呼叫端保留原本的。
+func (c *core) tabArt(browser, title string, now time.Time) string {
+	for _, t := range c.sites[browser] {
+		if t.Song == title && strings.HasPrefix(t.Art, "https://") && now.Sub(t.at) <= siteTTL {
+			return t.Art
+		}
+	}
+	return ""
+}
+
 // 擴充功能的 ID 由 chrome-extension/manifest.json 裡的 key 決定，每台電腦都一樣。
 const extensionOrigin = "chrome-extension://jdgdfoicfpnkognieikhadhahnoeobef"
 

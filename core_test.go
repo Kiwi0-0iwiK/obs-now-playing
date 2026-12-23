@@ -227,6 +227,35 @@ func TestStillPlayingTab(t *testing.T) {
 	want("歌B", "", false)
 }
 
+// Mac 的瀏覽器沒有系統封面，要用擴充功能給的；暫停後要留著，換歌要換掉。
+func TestTabArt(t *testing.T) {
+	c := testCore(t)
+	t0 := time.Now()
+	const u1, u2 = "https://127.0.0.1:1/1", "https://127.0.0.1:1/2" // 連不上，只看選了哪個網址
+	step := func(s int, title string, playing bool, want string, tabs ...siteTab) {
+		t.Helper()
+		now := t0.Add(time.Duration(s) * time.Second)
+		c.setSites("chrome", tabs, now)
+		c.update([]Track{{RawApp: "com.google.Chrome", Title: title, Playing: playing}}, nil, now)
+		if got := c.srcs["chrome"].t.ArtID; got != want {
+			t.Fatalf("第 %d 秒要 %q，得到 %q", s, want, got)
+		}
+	}
+	tab := siteTab{ID: 1, Host: "www.youtube.com", Title: "歌A - YouTube", Media: true, Song: "歌A", Art: u1}
+	step(0, "歌A", true, "")
+	step(1, "歌A", true, u1, tab)
+	step(2, "歌A", false, u1)
+	tab.Title = "歌B - YouTube" // 分頁標題先換，歌曲資訊還是上一首
+	step(3, "歌B", true, "", tab)
+	tab.Song, tab.Art = "歌B", u2
+	step(4, "歌B", true, u2, tab)
+	own := func() []byte { return nil }
+	c.update([]Track{{RawApp: "Chrome", Title: "歌B", Playing: true, ArtID: "sys", Art: own}}, nil, t0.Add(5*time.Second))
+	if got := c.srcs["chrome"].t.ArtID; got != "sys" {
+		t.Fatal("系統有給封面時要用系統的", got)
+	}
+}
+
 func TestMergeSameApp(t *testing.T) {
 	c := testCore(t)
 	c.update([]Track{
