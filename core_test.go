@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"image"
 	"image/png"
+	"io"
+	"net"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -499,4 +502,32 @@ func TestGuard(t *testing.T) {
 			t.Errorf("%+v 得到 %d", x, w.Code)
 		}
 	}
+}
+
+// 舊版還在執行時打開新版：要讓舊版結束並接手連接埠。舊版沒有 /api/version。
+func TestReplaceOld(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	host := ln.Addr().String()
+	url := "http://" + host + "/"
+	m := http.NewServeMux()
+	srv := &http.Server{Handler: m}
+	m.HandleFunc("GET /api/ping", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, appID) })
+	m.HandleFunc("POST /api/quit", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Content-Type") != "application/json" {
+			t.Error("舊版只收 application/json")
+		}
+		time.AfterFunc(200*time.Millisecond, func() { srv.Close() })
+	})
+	go srv.Serve(ln)
+	if !alreadyRunning(url) || runningVersion(url) != "" {
+		t.Fatal("要認得沒有回報版本的舊版")
+	}
+	got, err := replace(url, host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got.Close()
 }

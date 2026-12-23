@@ -58,6 +58,16 @@ func identify(raw, display string) appInfo {
 	return appInfo{ID: l, Name: name, Color: "#c9c9c9"}
 }
 
+// appName 由 ID 查名稱，不認得就整理成好讀的樣子。
+func appName(id string) string {
+	for _, a := range knownApps {
+		if a.ID == id {
+			return a.Name
+		}
+	}
+	return prettify(id)
+}
+
 func prettify(raw string) string {
 	s := raw
 	if i := strings.LastIndex(s, "!"); i >= 0 && !strings.EqualFold(s[i+1:], "app") {

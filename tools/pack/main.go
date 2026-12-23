@@ -153,7 +153,7 @@ func main() {
 <key>CFBundleVersion</key><string>` + ver + `</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSUIElement</key><true/>
-<key>NSAppleEventsUsageDescription</key><string>用來讀取 Spotify 和「音樂」正在播放的歌曲。</string>
+<key>NSAppleEventsUsageDescription</key><string>只用來讀取正在播放的歌名、封面和進度。</string>
 </dict></plist>
 `
 	writeZip("dist/"+name+"-mac.zip", with(

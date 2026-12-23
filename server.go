@@ -39,6 +39,7 @@ func (s *server) handler() http.Handler {
 	m.HandleFunc("GET /art/{key}", s.art)
 	m.HandleFunc("GET /events", s.events)
 	m.HandleFunc("GET /api/ping", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, appID) })
+	m.HandleFunc("GET /api/version", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, version) })
 	m.HandleFunc("POST /api/config", s.postConfig)
 	m.HandleFunc("POST /api/profile", s.postProfile)
 	m.HandleFunc("POST /api/autostart", s.postAutostart)

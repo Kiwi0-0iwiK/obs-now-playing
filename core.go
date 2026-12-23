@@ -96,6 +96,7 @@ type stateJSON struct {
 	Note  string    `json:"note,omitempty"` // 設定檔的問題
 	Prof  string    `json:"profile,omitempty"`
 	Profs []string  `json:"profiles,omitempty"`
+	Pick  string    `json:"pickName,omitempty"` // 固定的程式沒開時，設定頁要有名字可以顯示
 	Ver   string    `json:"version"`
 }
 
@@ -367,7 +368,7 @@ func (c *core) broadcast() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	now := time.Now()
-	st := stateJSON{Cfg: cfg, Auto: c.auto, Error: c.err, Ver: version}
+	st := stateJSON{Cfg: cfg, Auto: c.auto, Error: c.err, Pick: cfg.name(cfg.Pick, appName(cfg.Pick)), Ver: version}
 	for cl := range c.clients {
 		if cl.kind == "overlay" {
 			st.OBS++

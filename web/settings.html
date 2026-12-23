@@ -84,7 +84,7 @@ footer{margin-top:28px;border-top:1px solid var(--line);padding-top:16px;display
 <div class="f"><label for="font">字型名稱</label><input id="font" type="text" maxlength="200" placeholder="留空用系統字型，例如 Noto Serif TC"></div>
 <p class="hint"><label for="css">自訂 CSS（可以改的類別有 .w .t .a .bar .time .app .art-box，以及版型 .card .pill .disc .poster .line）</label></p>
 <textarea id="css" spellcheck="false" placeholder=".card { border-radius: 0 }"></textarea></details>
-<footer><span class="hint">設定會自動儲存。關掉這個分頁不影響 OBS，再點一次程式就能回到這裡。</span><button id="quit" type="button">結束程式</button></footer>
+<footer><span class="hint">設定會自動儲存。關掉這個分頁不影響 OBS，再點一次程式就能回到這裡。<span id="ver"></span></span><button id="quit" type="button">結束程式</button></footer>
 </main>
 <div id="end" hidden><h1 tabindex="-1">程式已結束</h1><p>這個分頁可以關掉了。OBS 上的畫面也會收起來。</p><p>要再使用時，重新點一次執行檔。</p></div>
 <dialog id="ren" aria-labelledby="ren-h"><form method="dialog"><h2 id="ren-h">改顯示名稱</h2>
@@ -155,6 +155,7 @@ function draw() {
   $('obs').textContent = S.obs ? 'OBS 已連上' : 'OBS 還沒連上';
   $('obs').className = S.obs ? 'ok' : '';
   $('auto').checked = S.autostart;
+  $('ver').textContent = `版本 ${S.version}`;
   const tell = S.error ? '讀不到系統的播放資訊：' + S.error : S.note || '';
   if (tell !== told) warn(told = tell);
   put('prof', (S.profiles || []).map(p => `<option>${esc(p)}</option>`).join(''));
@@ -164,12 +165,14 @@ function draw() {
   let h = row('auto', '自動', '跟著最近開始播放的程式');
   for (const a of apps) h += row(a.id, a.name, (a.playing ? '' : '（暫停）') + (a.site ? a.site + '：' : '') + a.title,
     `<label class="in"><input type="checkbox" id="c-${esc(a.id)}" data-app="${esc(a.id)}" ${a.show ? 'checked' : ''}>自動時可顯示</label><button type="button" class="re" id="n-${esc(a.id)}" data-ren="${esc(a.id)}" aria-label="改 ${esc(a.name)} 的顯示名稱">改名</button>`);
-  if (c.pick !== 'auto' && !apps.some(a => a.id === c.pick)) h += row(c.pick, c.names[c.pick] || c.pick, '目前沒開');
+  if (c.pick !== 'auto' && !apps.some(a => a.id === c.pick)) h += row(c.pick, S.pickName, '目前沒開');
   put('src', h);
   const off = apps.filter(a => !a.show).map(a => a.name);
   // 正在播卻沒勾選時最容易以為壞掉，直接給一顆按鈕
   const miss = c.pick === 'auto' ? apps.filter(a => a.playing && !a.show) : [];
-  put('tip', miss.map(a => `<div class="tip"><span>${esc(a.name)} 正在播放，但沒有勾選，所以不會顯示在 OBS。</span><button type="button" id="t-${esc(a.id)}" data-on="${esc(a.id)}">顯示 ${esc(a.name)}</button></div>`).join('')
+  // 固定的程式沒在播、別的程式在播時，畫面空著也容易以為壞掉
+  const stuck = c.pick !== 'auto' && !apps.some(a => a.id === c.pick && a.playing) ? apps.find(a => a.playing) : null;
+  put('tip', (stuck ? `<div class="tip"><span>現在固定顯示 ${esc(S.pickName)}，所以 ${esc(stuck.name)} 正在播也不會出現。</span><button type="button" id="t-auto" data-auto>改成自動</button></div>` : '') + miss.map(a => `<div class="tip"><span>${esc(a.name)} 正在播放，但沒有勾選，所以不會顯示在 OBS。</span><button type="button" id="t-${esc(a.id)}" data-on="${esc(a.id)}">顯示 ${esc(a.name)}</button></div>`).join('')
     + (apps.some(a => a.browser && a.playing && a.show && !a.site) ? '<p class="hint">想顯示 YouTube、Bilibili 這類網站名稱，可以裝程式資料夾裡的 chrome-extension，步驟在 README。</p>' : ''));
   $('srchint').textContent = !apps.length ? '開始播放音樂後，程式會自動出現在這裡。'
     : c.pick === 'auto' && off.length ? `${off.join('、')} 沒有勾選，不會顯示。瀏覽器預設不勾，免得不想公開的影片標題出現在直播上。` : '';
@@ -213,7 +216,7 @@ $('ren').addEventListener('close', () => {
   save({ names: n });
 });
 const allow = (id, on) => { S.apps.find(x => x.id === id).show = on; save({ show: { ...S.cfg.show, [id]: on } }); };
-$('tip').addEventListener('click', e => { if (e.target.dataset.on) allow(e.target.dataset.on, true); });
+$('tip').addEventListener('click', e => { if (e.target.dataset.on) allow(e.target.dataset.on, true); if ('auto' in e.target.dataset) save({ pick: 'auto' }); });
 $('sw').addEventListener('click', e => { const b = e.target.closest('button'); if (b) save({ color: b.dataset.c }); });
 $('sw').addEventListener('change', e => { if (e.target.id === 'custom') save({ color: e.target.value }); });
 $('ck').addEventListener('change', e => save({ [e.target.dataset.k]: e.target.checked }));

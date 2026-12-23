@@ -3,9 +3,11 @@ package main
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 )
 
 func openBrowser(url string) { exec.Command("open", url).Start() }
@@ -38,6 +40,10 @@ func setAutostart(on bool) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
+	}
+	// 從「下載項目」直接打開時，macOS 會在每次都不同的暫時位置執行，寫進去下次就找不到
+	if strings.Contains(exe, "/AppTranslocation/") {
+		return errors.New("請先把程式移到「應用程式」，再從那裡打開，才能設定開機啟動")
 	}
 	if err := os.MkdirAll(filepath.Dir(f), 0o755); err != nil {
 		return err

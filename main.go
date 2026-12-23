@@ -35,13 +35,18 @@ func main() {
 	host := fmt.Sprintf("127.0.0.1:%d", *port)
 	url := "http://" + host + "/"
 	ln, err := net.Listen("tcp", host)
-	if err != nil {
-		if alreadyRunning(url) { // 再點一次執行檔就是打開設定頁
+	if err != nil && alreadyRunning(url) {
+		if runningVersion(url) == version { // 再點一次執行檔就是打開設定頁
 			if !*hidden {
 				openBrowser(url)
 			}
 			return
 		}
+		if ln, err = replace(url, host); err != nil {
+			fatal("另一個版本還在執行，沒辦法自動結束它。請先在設定頁按「結束程式」，再打開一次。\n" + err.Error())
+		}
+	}
+	if err != nil {
 		fatal(fmt.Sprintf("連接埠 %d 被別的程式占用了，沒辦法啟動。\n%v", *port, err))
 	}
 
@@ -78,6 +83,38 @@ func alreadyRunning(url string) bool {
 	defer r.Body.Close()
 	b, _ := io.ReadAll(io.LimitReader(r.Body, 100))
 	return strings.TrimSpace(string(b)) == appID
+}
+
+// runningVersion 問執行中的程式是哪個版本；0.5.3 以前沒有這個網址，會得到空字串。
+func runningVersion(url string) string {
+	cl := http.Client{Timeout: 2 * time.Second}
+	r, err := cl.Get(url + "api/version")
+	if err != nil {
+		return ""
+	}
+	defer r.Body.Close()
+	if r.StatusCode != http.StatusOK {
+		return ""
+	}
+	b, _ := io.ReadAll(io.LimitReader(r.Body, 100))
+	return strings.TrimSpace(string(b))
+}
+
+// replace 請執行中的另一個版本結束，再接手它的連接埠。不這樣做的話，更新後打開新版只會叫出舊版的設定頁。
+func replace(url, host string) (ln net.Listener, err error) {
+	cl := http.Client{Timeout: 2 * time.Second}
+	r, err := cl.Post(url+"api/quit", "application/json", strings.NewReader("{}"))
+	if err != nil {
+		return nil, err
+	}
+	r.Body.Close()
+	for range 50 {
+		if ln, err = net.Listen("tcp", host); err == nil {
+			return ln, nil
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return nil, err
 }
 
 func dumpTracks() {
