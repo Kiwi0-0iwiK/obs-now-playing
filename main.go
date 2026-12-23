@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -34,6 +35,12 @@ func main() {
 
 	host := fmt.Sprintf("127.0.0.1:%d", *port)
 	url := "http://" + host + "/"
+	if !*hidden {
+		if cmd := background(); cmd != nil {
+			launch(cmd, url)
+			return
+		}
+	}
 	ln, err := net.Listen("tcp", host)
 	if err != nil && alreadyRunning(url) {
 		if runningVersion(url) == version { // 再點一次執行檔就是打開設定頁
@@ -83,6 +90,29 @@ func alreadyRunning(url string) bool {
 	defer r.Body.Close()
 	b, _ := io.ReadAll(io.LimitReader(r.Body, 100))
 	return strings.TrimSpace(string(b)) == appID
+}
+
+// launch 把真正的程式放到背景，等它準備好就打開設定頁。只有 Mac 的 .app 需要，見 background。
+func launch(cmd *exec.Cmd, url string) {
+	if runningVersion(url) != version {
+		cmd.Args = append(cmd.Args, os.Args[1:]...)
+		if err := cmd.Start(); err != nil {
+			fatal("沒辦法啟動。\n" + err.Error())
+		}
+		done := make(chan bool)
+		go func() { cmd.Wait(); close(done) }()
+		for end := time.Now().Add(15 * time.Second); runningVersion(url) != version; {
+			select {
+			case <-done: // 啟動失敗，它自己會跳出原因
+				return
+			case <-time.After(100 * time.Millisecond):
+			}
+			if time.Now().After(end) {
+				fatal("程式沒有在時間內啟動，請再打開一次。")
+			}
+		}
+	}
+	openBrowser(url)
 }
 
 // runningVersion 問執行中的程式是哪個版本；0.5.3 以前沒有這個網址，會得到空字串。

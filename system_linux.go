@@ -51,3 +51,5 @@ func setAutostart(on bool) error {
 	q := strings.NewReplacer(`\`, `\\\\`, `"`, `\\"`, "`", "\\\\`", "$", `\\$`, "%", "%%").Replace(exe)
 	return os.WriteFile(f, []byte("[Desktop Entry]\nType=Application\nName=OBS Now Playing\nExec=\""+q+"\" -hidden\nX-GNOME-Autostart-enabled=true\n"), 0o644)
 }
+
+func background() *exec.Cmd { return nil }

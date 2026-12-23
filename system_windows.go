@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
@@ -50,3 +51,5 @@ func setAutostart(on bool) error {
 	}
 	return k.SetStringValue(appID, `"`+exe+`" -hidden`)
 }
+
+func background() *exec.Cmd { return nil }

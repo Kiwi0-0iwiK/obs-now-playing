@@ -25,7 +25,7 @@ Windows 11 已實際搭配 OBS 使用。Mac 在 macOS 14.5（Apple 晶片）試�
 
 **Linux**：解壓縮後執行 `./obs-now-playing`。
 
-**更新**：打開新版就會自動取代還在執行的舊版，設定會保留。從 0.5.3 以前的版本更新也一樣。Chrome 擴充功能的資料夾不要刪，Chrome 是直接從那裡讀的。
+**更新**：打開新版就會自動取代還在執行的舊版，設定會保留。Chrome 擴充功能的資料夾不要刪，Chrome 是直接從那裡讀的。
 
 ## 選擇要顯示的程式
 
@@ -85,7 +85,7 @@ MPC-HC 預設不把播放資訊交給 Windows，要自己打開：「選項」�
 
 ```
 go test .
-go run ./tools/pack 0.5.4
+go run ./tools/pack 0.5.5
 ```
 
 檔案會放在 `dist`。`obs-now-playing -dump` 可以列出目前讀得到的播放資訊，回報問題時很有用。

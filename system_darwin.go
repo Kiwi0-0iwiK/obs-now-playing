@@ -8,9 +8,24 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 )
 
-func openBrowser(url string) { exec.Command("open", url).Start() }
+// 要等 open 跑完：從 .app 啟動的程式一結束，系統會把同一組的程序一起關掉。
+func openBrowser(url string) { exec.Command("open", url).Run() }
+
+// background 回傳要放到背景執行的指令；不是從 .app 執行時回傳 nil。
+// 點已經在執行的 .app 時，macOS 會改成通知原本的程式，但我們沒有視窗、收不到，
+// 就會跳出「is not open anymore」。所以 .app 本身啟動完就結束，每次點都會重新執行。
+func background() *exec.Cmd {
+	exe, err := os.Executable()
+	if err != nil || !strings.Contains(exe, ".app/Contents/MacOS/") {
+		return nil
+	}
+	c := exec.Command(exe, "-hidden")
+	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true} // 不跟著 .app 一起被關掉
+	return c
+}
 
 func fatal(msg string) {
 	os.Stderr.WriteString(msg + "\n")
