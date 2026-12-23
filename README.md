@@ -6,7 +6,7 @@
 
 **[下載最新版](https://github.com/Kiwi0-0iwiK/obs-now-playing/releases/latest)**：Windows 選 `windows.zip`，Mac 選 `mac.zip`，Linux 選 `linux-x64` 或 `linux-arm64`。
 
-目前只在 Windows 11 實際搭配 OBS 用過。Mac 和 Linux 只跑過自動測試，沒有在真的電腦上試過，遇到問題歡迎開 issue。
+Windows 11 已實際搭配 OBS 使用。Mac 在 macOS 14.5（Apple 晶片）試過讀取歌曲和設定頁，還沒有搭配 OBS。Linux 只跑過自動測試。遇到問題歡迎開 issue。
 
 ## 安裝
 
