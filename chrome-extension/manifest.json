@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "OBS 正在播放：網站名稱",
+  "version": "1.1",
+  "description": "把正在播放的分頁告訴本機的 OBS 正在播放程式。資料只送到這台電腦。",
+  "icons": {
+    "64": "icon.png"
+  },
+  "permissions": [
+    "tabs",
+    "alarms",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "*://*.youtube.com/*",
+    "*://*.bilibili.com/*",
+    "*://*.twitch.tv/*",
+    "*://*.spotify.com/*",
+    "*://*.soundcloud.com/*",
+    "*://*.nicovideo.jp/*",
+    "*://*.netflix.com/*",
+    "*://*.disneyplus.com/*",
+    "*://*.gamer.com.tw/*",
+    "*://*.music.apple.com/*",
+    "*://*.deezer.com/*",
+    "*://*.tidal.com/*",
+    "*://*.kkbox.com/*",
+    "*://*.bandcamp.com/*",
+    "*://*.vimeo.com/*",
+    "*://*.kick.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "incognito": "not_allowed",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAg93v1kVll4Lnsz5PKGyvzr4FOS0U5y7YdDTYHhdyH7yxCdmR7ngfSFrnN7ctcNC+nnzgSruktxA27Yzq58SFVIjGv2lAUrL+OZBG5y4G9lstSRWGBpdge+Z7VB1P3J/Sh0jXMHEJJjhYqLZNxikbNc7NuEvS3n5oySCAItqOP4J5UvFj+sDgwMkTM8biyHoWlI6BjEgnvauq+a6RIh/HXLFnj4Y9oewNTbHrDgX6IuUotfjloiJddaAftc3/jf+EnVso6CT80MNrVkxW42w8CI3cE7r0YSpTaSHcdKk09c4TgJZJWm/1Lsl0E5AeBg6oZEEmUy7uEJiDsS39hM5EjwIDAQAB"
+}

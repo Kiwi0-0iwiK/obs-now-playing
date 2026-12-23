@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OBS 正在播放</title>
+<link rel="icon" href="/static/icon.png">
+<link rel="stylesheet" href="/static/widget.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1b171c);--ink:light-dark(#221b22,#f5eff2);--soft:light-dark(#6a5e68,#b9acb5);--panel:light-dark(#f6eef0,#2a232b);--line:light-dark(#dccfd4,#463b46);--hot:light-dark(#c42a4b,#ff7d95);--on:light-dark(#fff,#2a0b13)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Microsoft JhengHei UI","PingFang TC","Noto Sans CJK TC",system-ui,sans-serif}
+main{max-width:1160px;margin:auto;padding:24px max(16px,3vw) 48px}
+h1{font-size:30px;line-height:1.1;margin:0;font-weight:900}h2{font-size:19px;margin:0 0 12px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:18px}
+#obs{font-size:14px;color:var(--soft)}#obs.ok{color:light-dark(#17703a,#6fdc97)}
+.top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px 36px;margin-top:32px}
+@media(max-width:820px){.top,.cols{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;aspect-ratio:64/42;border-radius:10px;overflow:hidden;background:linear-gradient(#51497f,#c98797 58%,#5f4f80 58%,#453358)}
+#stage iframe{position:absolute;left:0;top:0;width:640px;height:420px;border:0;transform-origin:0 0;color-scheme:normal}
+.add{background:var(--panel);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.add h2,.add p{margin:0}.add p{font-size:15px;color:var(--soft)}
+#drag{display:block;align-self:stretch;text-align:center;background:var(--hot);color:var(--on);font-weight:700;font-size:18px;text-decoration:none;padding:18px;border-radius:8px;cursor:grab}
+button,select,input[type=text],textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:42px;padding:0 14px}
+button,select{cursor:pointer}textarea{width:100%;padding:10px 12px;font:14px/1.5 Consolas,Menlo,monospace;min-height:110px;resize:vertical}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
+.s{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;min-height:58px}
+.s:has(input[type=radio]:checked){border-color:var(--hot);box-shadow:inset 0 0 0 1px var(--hot)}
+.s label{display:flex;gap:12px;align-items:center;padding:8px 12px;cursor:pointer}.s label:first-child{flex:1}
+.s label:first-child>span{flex:1}.s b{display:block;line-height:1.3}
+.s small{display:block;font-size:13px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s .re{min-height:36px;padding:0 10px;margin-right:10px;font-size:14px;flex:none}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:22px;width:min(420px,calc(100vw - 32px))}dialog::backdrop{background:#0009}
+dialog label:not([hidden]){display:block;margin-bottom:14px}dialog input{display:block;width:100%;margin-top:4px}dialog p{margin:0 0 16px}
+.acts{display:flex;justify-content:flex-end;gap:10px}.acts .ok{background:var(--hot);color:var(--on);border-color:var(--hot);font-weight:700}
+.s .in{font-size:14px;gap:8px;white-space:nowrap}
+input[type=radio],input[type=checkbox]{accent-color:var(--hot);width:18px;height:18px;flex:none;margin:0}
+.f{display:grid;grid-template-columns:6em 1fr;align-items:center;gap:4px 12px;min-height:50px}
+.f.n{grid-template-columns:6em 1fr 3.2em}.f output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{accent-color:var(--hot);width:100%;height:32px}
+.sw{display:flex;flex-wrap:wrap;gap:8px}.sw button,.sw input{width:42px;height:42px;padding:0;background:var(--k)}
+.sw input{border:1px solid var(--line);border-radius:8px;padding:3px;background:var(--bg);cursor:pointer}
+.sw button:first-child{width:auto;padding:0 12px;background:var(--panel)}
+[aria-pressed=true]{outline:3px solid var(--hot);outline-offset:2px}
+.ck{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:6px}.ck label,.solo{display:flex;gap:8px;align-items:center;min-height:42px;cursor:pointer}
+#styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+#styles button{display:grid;grid-template-rows:1fr auto;gap:8px;padding:14px 10px 0;height:180px;background:#8b7ca0;border:0;font-size:8px;place-items:center;overflow:hidden}
+#styles button.po{font-size:6.6px}
+#styles em{font-size:15px;font-style:normal;justify-self:stretch;color:#fff;background:#221b22;margin:0 -10px;padding:8px}
+section{margin-top:32px}.prof{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:28px;background:var(--panel);border-radius:10px;padding:14px 20px}.prof label{font-weight:700}.prof select{flex:0 1 240px}.prof p{flex:1 1 20em;margin:0}
+.tip{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:light-dark(#fde4e8,#4a1a26);border-radius:8px;padding:10px 14px;margin-top:10px;font-size:15px}.tip span{flex:1 1 14em}
+.hint{font-size:14px;color:var(--soft);margin:8px 0 0}
+details{margin-top:32px;border-top:1px solid var(--line);padding-top:16px}summary{cursor:pointer;font-weight:700;font-size:17px;min-height:32px}
+footer{margin-top:28px;border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+#msg{background:light-dark(#fde4e8,#4a1a26);padding:10px 14px;border-radius:8px;margin-bottom:16px}
+#end{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center}#end h1:focus{outline:0}#end p{margin:0;color:var(--soft);max-width:30em}
+</style></head><body><main>
+<header><h1>OBS 正在播放</h1><span id="obs"></span></header>
+<div id="msg" role="alert" hidden></div>
+<div class="top">
+<div id="stage"><iframe src="/overlay?preview" title="預覽" tabindex="-1"></iframe></div>
+<div class="add"><h2>加到 OBS</h2>
+<a id="drag" draggable="true">按住我，拖進 OBS 畫面</a>
+<p>拖不進去的話，在 OBS 新增「瀏覽器」來源，貼上網址，寬 640、高 420。</p>
+<button id="copy" type="button">複製網址</button>
+<label class="solo"><input type="checkbox" id="auto">開機時自動在背景啟動</label>
+<p>建議打開。OBS 比這個程式早開的話會抓不到畫面，要在 OBS 對來源按「重新整理」。</p></div>
+</div>
+<div class="prof"><label for="prof">設定檔</label><select id="prof"></select>
+<button id="prof-add" type="button">另存成新的</button><button id="prof-open" type="button">打開資料夾</button>
+<p class="hint">每組設定是一個 .txt。複製出去就是匯出，放進資料夾就能選，用記事本改完存檔會馬上生效。</p></div>
+<div class="cols">
+<div><h2>要顯示哪個程式</h2><fieldset id="src" aria-label="要顯示哪個程式"></fieldset><div id="tip"></div><p class="hint" id="srchint"></p></div>
+<div><h2>外觀</h2>
+<div class="f"><span>主色</span><div class="sw" id="sw"></div></div>
+<div class="f n"><label for="size">大小</label><input id="size" type="range" min="50" max="130" step="1"><output id="size-v" for="size"></output></div>
+<div class="f n"><label for="opacity">底色濃度</label><input id="opacity" type="range" min="0" max="100" step="1"><output id="opacity-v" for="opacity"></output></div>
+<div class="f"><label for="align">靠哪個角</label><select id="align"><option value="bl">左下</option><option value="br">右下</option><option value="tl">左上</option><option value="tr">右上</option></select></div>
+<div class="ck" id="ck"></div>
+<div class="f n" id="sec"><label for="briefSec">出現多久</label><input id="briefSec" type="range" min="3" max="30" step="1"><output id="briefSec-v" for="briefSec"></output></div></div>
+</div>
+<section><h2>版型</h2><div id="styles"></div></section>
+<details><summary>進階</summary>
+<div class="f"><label for="font">字型名稱</label><input id="font" type="text" maxlength="200" placeholder="留空用系統字型，例如 Noto Serif TC"></div>
+<p class="hint"><label for="css">自訂 CSS（可以改的類別有 .w .t .a .bar .time .app .art-box，以及版型 .card .pill .disc .poster .line）</label></p>
+<textarea id="css" spellcheck="false" placeholder=".card { border-radius: 0 }"></textarea></details>
+<footer><span class="hint">設定會自動儲存。關掉這個分頁不影響 OBS，再點一次程式就能回到這裡。</span><button id="quit" type="button">結束程式</button></footer>
+</main>
+<div id="end" hidden><h1 tabindex="-1">程式已結束</h1><p>這個分頁可以關掉了。OBS 上的畫面也會收起來。</p><p>要再使用時，重新點一次執行檔。</p></div>
+<dialog id="ren" aria-labelledby="ren-h"><form method="dialog"><h2 id="ren-h">改顯示名稱</h2>
+<label><span id="ren-al"></span><input type="text" id="ren-a" maxlength="40" autocomplete="off"></label>
+<label id="ren-sw"><span id="ren-sl"></span><input type="text" id="ren-s" maxlength="40" autocomplete="off"></label>
+<p class="hint">留空就用回原本的名稱。</p>
+<div class="acts"><button type="button" id="ren-no">取消</button><button class="ok" value="ok">儲存</button></div></form></dialog>
+<dialog id="new" aria-labelledby="new-h"><form method="dialog"><h2 id="new-h">另存成新的設定檔</h2>
+<label>名稱<input type="text" id="new-n" maxlength="40" autocomplete="off" placeholder="例如 game"></label>
+<p class="hint">會用現在的設定建立，並切換過去。</p>
+<div class="acts"><button type="button" id="new-no">取消</button><button class="ok" value="ok">儲存</button></div></form></dialog>
+<script src="/static/widget.js"></script>
+<script>{
+const $ = i => document.getElementById(i);
+const STYLES = { card: '封面卡片', pill: '小膠囊', disc: '黑膠唱片', poster: '直式海報', line: '純文字' };
+const CK = { bar: '進度條', time: '時間', app: '程式名稱', hide: '暫停時自動隱藏', brief: '只在換歌時出現', motion: '動畫效果' };
+const UNIT = { size: '%', opacity: '%', briefSec: ' 秒' };
+const SAMPLE = { app: 'Spotify', dot: '#1ed760', title: '黃昏列車', artist: '海岸線樂團', playing: false, dur: 228, pos: 84, art: '' };
+let S, saveTimer = 0, saving = false, rev = 0, lost = false, ended = false, told = '', sig = {};
+const link = location.origin.replace('localhost', '127.0.0.1') + '/overlay';
+$('drag').href = link + '?layer-name=' + encodeURIComponent('正在播放') + '&layer-width=640&layer-height=420';
+$('drag').onclick = e => e.preventDefault();
+
+function warn(t) { $('msg').textContent = t; $('msg').hidden = !t; }
+async function post(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw Error(await r.text());
+}
+// 拉滑桿時不要每一格都存，停一下再送
+function save(patch, wait = 0) {
+  Object.assign(S.cfg, patch);
+  saving = true;
+  rev++;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(send, wait);
+  draw();
+}
+async function send() {
+  clearTimeout(saveTimer);
+  if (!saving) return;
+  const r = rev;
+  try { await post('/api/config?p=' + encodeURIComponent(S.profile), S.cfg); warn(''); } catch (e) {
+    if (r === rev) saving = false;
+    connect(); // 沒存成功，重新拿一次真正的設定
+    return warn(e.message || '設定沒有存成功');
+  }
+  if (r === rev) saving = false; // 存的時候又改了，就等下一次
+}
+// 內容真的變了才重畫，避免打斷正在操作的焦點
+function put(id, html) {
+  if (sig[id] === html) return false;
+  sig[id] = html;
+  const f = document.activeElement?.id;
+  $(id).innerHTML = html;
+  if (f && $(id).querySelector('#' + CSS.escape(f))) $(f).focus();
+  return true;
+}
+const frame = $('stage').firstElementChild;
+function feed() {
+  if (!S) return;
+  const now = S.now && { ...S.now };
+  if (now?.playing) now.pos += (performance.now() - S.at) / 1000;
+  frame.contentWindow.feed?.({ version: S.version, cfg: { ...S.cfg }, now });
+}
+function draw() {
+  feed();
+  const c = S.cfg, apps = S.apps || [];
+  $('obs').textContent = S.obs ? 'OBS 已連上' : 'OBS 還沒連上';
+  $('obs').className = S.obs ? 'ok' : '';
+  $('auto').checked = S.autostart;
+  const tell = S.error ? '讀不到系統的播放資訊：' + S.error : S.note || '';
+  if (tell !== told) warn(told = tell);
+  put('prof', (S.profiles || []).map(p => `<option>${esc(p)}</option>`).join(''));
+  $('prof').value = S.profile;
+  $('sec').hidden = !c.brief;
+  const row = (id, name, sub, extra = '') => `<div class="s"><label><input type="radio" name="src" id="r-${esc(id)}" value="${esc(id)}" ${c.pick === id ? 'checked' : ''}><span><b>${esc(name)}</b><small>${esc(sub)}</small></span></label>${extra}</div>`;
+  let h = row('auto', '自動', '跟著最近開始播放的程式');
+  for (const a of apps) h += row(a.id, a.name, (a.playing ? '' : '（暫停）') + (a.site ? a.site + '：' : '') + a.title,
+    `<label class="in"><input type="checkbox" id="c-${esc(a.id)}" data-app="${esc(a.id)}" ${a.show ? 'checked' : ''} ${c.pick === 'auto' ? '' : 'disabled'}>自動時可顯示</label><button type="button" class="re" id="n-${esc(a.id)}" data-ren="${esc(a.id)}" aria-label="改 ${esc(a.name)} 的顯示名稱">改名</button>`);
+  if (c.pick !== 'auto' && !apps.some(a => a.id === c.pick)) h += row(c.pick, c.names[c.pick] || c.pick, '目前沒開');
+  put('src', h);
+  const off = apps.filter(a => !a.show).map(a => a.name);
+  // 正在播卻沒勾選時最容易以為壞掉，直接給一顆按鈕
+  const miss = c.pick === 'auto' ? apps.filter(a => a.playing && !a.show) : [];
+  put('tip', miss.map(a => `<div class="tip"><span>${esc(a.name)} 正在播放，但沒有勾選，所以不會顯示在 OBS。</span><button type="button" id="t-${esc(a.id)}" data-on="${esc(a.id)}">顯示 ${esc(a.name)}</button></div>`).join('')
+    + (apps.some(a => a.browser && a.playing && a.show && !a.site) ? '<p class="hint">想顯示 YouTube、Bilibili 這類網站名稱，可以裝程式資料夾裡的 chrome-extension，步驟在 README。</p>' : ''));
+  $('srchint').textContent = !apps.length ? '開始播放音樂後，程式會自動出現在這裡。'
+    : c.pick === 'auto' && off.length ? `${off.join('、')} 沒有勾選，不會顯示。瀏覽器預設不勾，免得不想公開的影片標題出現在直播上。` : '';
+  const pal = ['', '#ffffff', '#ff7d95', '#ffd166', '#7fd8ff', '#b79cff'];
+  put('sw', pal.map(k => `<button type="button" id="k-${k.slice(1) || 'auto'}" data-c="${k}" style="--k:${k}" aria-label="${k || '跟著封面'}" aria-pressed="${k === c.color}">${k ? '' : '跟著封面'}</button>`).join('')
+    + `<input type="color" id="custom" aria-label="自訂顏色" value="${esc(c.color || '#ff9d86')}" aria-pressed="${!pal.includes(c.color)}">`);
+  for (const k of ['size', 'opacity', 'briefSec', 'align', 'font', 'css']) if (document.activeElement !== $(k)) $(k).value = c[k];
+  for (const k in UNIT) { $(k + '-v').textContent = c[k] + UNIT[k]; $(k).setAttribute('aria-valuetext', c[k] + UNIT[k]); }
+  put('ck', Object.keys(CK).map(k => `<label><input type="checkbox" id="k_${k}" data-k="${k}" ${c[k] ? 'checked' : ''}>${CK[k]}</label>`).join(''));
+  const demo = { ...c, motion: false, opacity: Math.max(c.opacity, 60) };
+  if (put('styles', Object.keys(STYLES).map(k => `<button type="button" id="s-${k}" class="${k === 'poster' ? 'po' : ''}" data-s="${k}" aria-pressed="${k === c.style}">${widgetHTML(demo, SAMPLE, ['#ff9d86', '#4a1c33'], k)}<em>${STYLES[k]}</em></button>`).join('')))
+    for (const b of $('styles').children) setProgress(b, SAMPLE, SAMPLE.pos);
+}
+$('src').addEventListener('change', e => {
+  const a = e.target.dataset.app;
+  if (a) allow(a, e.target.checked);
+  else save({ pick: e.target.value });
+});
+// 改名用獨立的視窗，換歌重畫清單時才不會洗掉打到一半的字
+let ren;
+$('src').addEventListener('click', e => {
+  const id = e.target.dataset.ren;
+  if (!id) return;
+  ren = S.apps.find(x => x.id === id);
+  $('ren-al').textContent = `「${ren.orig}」顯示成`;
+  $('ren-a').placeholder = ren.orig;
+  $('ren-a').value = S.cfg.names[id] || '';
+  $('ren-sw').hidden = !ren.siteOrig;
+  $('ren-sl').textContent = `網站「${ren.siteOrig}」顯示成`;
+  $('ren-s').placeholder = ren.siteOrig;
+  $('ren-s').value = S.cfg.names['site:' + ren.siteOrig] || '';
+  $('ren').returnValue = '';
+  $('ren').showModal();
+  if (ren.siteOrig) $('ren-s').focus(); // 有網站名稱時，畫面上顯示的是網站
+});
+$('ren-no').onclick = () => $('ren').close();
+$('ren').addEventListener('close', () => {
+  if ($('ren').returnValue !== 'ok') return;
+  const n = { ...S.cfg.names, [ren.id]: $('ren-a').value };
+  if (ren.siteOrig) n['site:' + ren.siteOrig] = $('ren-s').value;
+  save({ names: n });
+});
+const allow = (id, on) => { S.apps.find(x => x.id === id).show = on; save({ show: { ...S.cfg.show, [id]: on } }); };
+$('tip').addEventListener('click', e => { if (e.target.dataset.on) allow(e.target.dataset.on, true); });
+$('sw').addEventListener('click', e => { const b = e.target.closest('button'); if (b) save({ color: b.dataset.c }); });
+$('sw').addEventListener('change', e => { if (e.target.id === 'custom') save({ color: e.target.value }); });
+$('ck').addEventListener('change', e => save({ [e.target.dataset.k]: e.target.checked }));
+$('styles').addEventListener('click', e => { const b = e.target.closest('button'); if (b) save({ style: b.dataset.s }); });
+for (const k in UNIT) $(k).addEventListener('input', e => save({ [k]: +e.target.value }, 60));
+$('align').addEventListener('change', e => save({ align: e.target.value }));
+for (const k of ['font', 'css']) $(k).addEventListener('input', e => save({ [k]: e.target.value }, 500));
+async function profile(body) {
+  await send(); // 還沒存的先存進原本的設定檔
+  try { await post('/api/profile', body); warn(''); } catch (e) { warn(e.message); draw(); }
+}
+$('prof').addEventListener('change', e => profile({ use: e.target.value }));
+$('prof-open').onclick = () => profile({ open: true });
+$('prof-add').onclick = () => { $('new-n').value = ''; $('new').returnValue = ''; $('new').showModal(); };
+$('new-no').onclick = () => $('new').close();
+$('new').addEventListener('close', () => { if ($('new').returnValue === 'ok') profile({ add: $('new-n').value.trim() || ' ' }); });
+$('auto').addEventListener('change', async e => {
+  try { await post('/api/autostart', { on: e.target.checked }); } catch (x) { warn(x.message); e.target.checked = !e.target.checked; }
+});
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(link); $('copy').textContent = '已複製'; } catch { $('copy').textContent = link; }
+  setTimeout(() => $('copy').textContent = '複製網址', 4000);
+});
+$('quit').addEventListener('click', async () => {
+  await send(); // 剛改完還沒存的先存
+  try { await post('/api/quit', {}); } catch (e) { if (!(e instanceof TypeError)) return warn(e.message); } // TypeError 是連不上，代表程式本來就沒在跑
+  ended = true;
+  es.close();
+  document.querySelector('main').hidden = true;
+  $('end').hidden = false;
+  $('end').firstElementChild.focus();
+  document.title = '已結束 - OBS 正在播放';
+});
+new ResizeObserver(() => frame.style.transform = `scale(${$('stage').clientWidth / 640})`).observe($('stage'));
+// 瀏覽器對同一個網址最多 6 條連線，設定頁開太多會全部卡住；所以切到背景就斷線，回來再連。
+let es;
+function connect() {
+  es?.close();
+  if (document.hidden) return;
+  if (ended) return fetch('/static/icon.png', { cache: 'no-store' }).then(() => location.reload(), () => {}); // 程式又打開了就回到設定
+  es = new EventSource('/events?view=settings');
+  es.onopen = () => { if (lost) warn(told); lost = false; };
+  es.onerror = () => { lost = true; warn('和程式的連線斷了，重新點一次執行檔就會恢復。'); };
+  es.onmessage = e => {
+    const n = JSON.parse(e.data);
+    if (S && n.version !== S.version) return location.reload(); // 程式更新過，換上新的頁面
+    if (saving && S) n.cfg = S.cfg;
+    S = n;
+    S.at = performance.now();
+    S.cfg.show ??= {}; S.cfg.names ??= {};
+    draw();
+  };
+}
+document.addEventListener('visibilitychange', connect);
+frame.addEventListener('load', feed);
+connect();
+}</script></body></html>

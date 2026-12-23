@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>正在播放</title>
+<link rel="stylesheet" href="/static/widget.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+#slot{position:absolute;opacity:0;transform:translateY(10px);visibility:hidden;transition:opacity .35s,transform .35s,visibility 0s .35s}
+#slot.on{opacity:1;transform:none;visibility:visible;transition:opacity .35s,transform .35s,visibility 0s}
+[data-p=bl]{left:0;bottom:0}[data-p=br]{right:0;bottom:0}[data-p=tl]{left:0;top:0}[data-p=tr]{right:0;top:0}
+</style><style id="user"></style></head><body>
+<div id="slot"></div>
+<script src="/static/widget.js"></script>
+<script>{
+const slot = document.getElementById('slot'), user = document.getElementById('user');
+const preview = new URLSearchParams(location.search).has('preview');
+const SAMPLE = { id: 'sample', app: 'Spotify', dot: '#1ed760', title: '這裡會顯示歌名', artist: '歌手', playing: true, dur: 228, pos: 84, art: '' };
+const HIDE_DELAY = 300; // 毫秒；換歌的瞬間可能短暫暫停，稍等一下再收
+let cfg, now, base = 0, at = 0, drawn = '', timer = 0, hideTimer = 0, version, want = null, busy = false;
+let briefSong = null, briefTimer = 0; // 只在換歌時出現：正在顯示或已經顯示過的那首
+
+const pos = () => base + (now?.playing ? (performance.now() - at) / 1000 : 0);
+const visible = () => slot.classList.contains('on');
+// 淡出並等動畫真的跑完；用固定秒數會在畫面忙的時候提早換掉內容。被打斷時回傳 false。
+async function fadeOut() {
+  slot.classList.remove('on');
+  const done = Promise.all(slot.getAnimations().map(a => a.finished)).then(() => true, () => false);
+  return Promise.race([done, new Promise(r => setTimeout(r, 1500, true))]);
+}
+
+function tick() {
+  if (now) setProgress(slot, now, pos());
+}
+// 只有看得到、正在播、需要動的時候才開計時器。
+function pace() {
+  const need = now?.playing && now.dur && (cfg.bar || cfg.time) && visible();
+  if (need && !timer) timer = setInterval(tick, 1000);
+  if (!need && timer) { clearInterval(timer); timer = 0; }
+}
+function scale() {
+  const w = slot.firstElementChild;
+  if (!w) return;
+  slot.style.fontSize = '20px';
+  const fs = Math.min(cfg.size / 5, 20 * innerWidth / w.offsetWidth, 20 * innerHeight / w.offsetHeight);
+  slot.style.fontSize = fs.toFixed(2) + 'px';
+  fitTitle(slot, cfg.motion);
+}
+async function hide() {
+  const done = fadeOut();
+  pace();
+  if (await done && !visible() && !busy) { slot.replaceChildren(); drawn = ''; }
+}
+function hideSoon() {
+  hideTimer ||= setTimeout(() => { hideTimer = 0; hide(); }, HIDE_DELAY);
+}
+// 新的歌出現時開始倒數，時間到就收起來，同一首不再出現
+function brief(song) {
+  if (briefSong === song) return;
+  briefSong = song;
+  clearTimeout(briefTimer);
+  briefTimer = setTimeout(() => { briefTimer = 0; hide(); }, cfg.briefSec * 1000);
+}
+function track(n) { now = n; base = n.pos; at = performance.now(); }
+
+// 封面晚到、比例又不同時，外框平滑地變成新的大小
+const BOXES = ['.w', '.art-box'];
+const sizes = () => BOXES.map(q => { const e = slot.querySelector(q); return e && [e.offsetWidth, e.offsetHeight]; });
+function morph(old) {
+  const size = ([w, h]) => ({ width: w + 'px', height: h + 'px' });
+  sizes().forEach((b, i) => { // 先量完全部的新大小再開始動，內外框才不會互相影響
+    const a = old[i];
+    if (!a || !b || (Math.abs(a[0] - b[0]) < 2 && Math.abs(a[1] - b[1]) < 2)) return;
+    slot.querySelector(BOXES[i]).animate([size(a), size(b)], { duration: 350, easing: 'ease' });
+  });
+}
+
+async function step(s) {
+  let n = s.now;
+  if (n?.art) n = { ...n, art: '/art/' + n.art };
+  if (!n && preview) n = SAMPLE;
+  cfg = s.cfg;
+  if (!n || (!n.playing && cfg.hide && !preview)) {
+    if (now) track(n || { ...now, playing: false, pos: pos() });
+    pace();
+    hideSoon();
+    return;
+  }
+  clearTimeout(hideTimer);
+  hideTimer = 0;
+  const once = cfg.brief && !preview; // 預覽要一直看得到，才能調外觀
+  if (!once) { clearTimeout(briefTimer); briefTimer = 0; briefSong = null; }
+  if (once && !briefTimer && briefSong === n.title + '\n' + n.artist) return track(n);
+  const colors = await coverColors(n.art);
+  const song = n.title + '\n' + n.artist, same = slot.dataset.song === song;
+  if (!same && drawn && cfg.motion && visible()) { // 換歌：舊的先淡出，再換上新的
+    const t = performance.now();
+    await fadeOut();
+    if (want) return; // 淡出途中又有更新，直接用最新的
+    n = { ...n, pos: n.pos + (n.playing ? (performance.now() - t) / 1000 : 0) };
+  }
+  track(n);
+  slot.dataset.p = cfg.align;
+  slot.style.fontFamily = cfg.font ? `"${cfg.font.replace(/["\\]/g, '')}",${FONT}` : FONT;
+  if (user.textContent !== cfg.css) user.textContent = cfg.css;
+  const html = widgetHTML(cfg, now, colors), sig = html + cfg.size + cfg.font + cfg.css;
+  if (sig !== drawn) {
+    // 封面常比歌名晚到，晚到時只讓封面自己淡入
+    const late = same && visible() && cfg.motion && slot.dataset.art !== n.art, old = late && sizes();
+    slot.classList.toggle('newart', late);
+    drawn = sig;
+    slot.dataset.song = song;
+    slot.dataset.art = n.art;
+    slot.innerHTML = html;
+    tick(); // 時間文字會影響高度，要先填才能算大小
+    scale();
+    if (late) morph(old);
+  }
+  tick();
+  slot.classList.add('on');
+  if (once) brief(song);
+  pace();
+}
+// 一次只處理一個狀態，中間來的只留最新的，動畫才不會互相打斷。
+async function apply(s) {
+  if (version && s.version !== version) return location.reload(); // 程式更新過，換上新的頁面
+  version = s.version;
+  want = s;
+  if (busy) return;
+  busy = true;
+  while (want) { const x = want; want = null; await step(x); }
+  busy = false;
+}
+addEventListener('resize', () => cfg && scale());
+document.fonts?.addEventListener?.('loadingdone', () => cfg && fitTitle(slot, cfg.motion));
+if (preview) window.feed = apply; // 預覽由設定頁直接餵資料，不另外佔一條連線
+else {
+  const es = new EventSource('/events?view=overlay');
+  es.onmessage = e => apply(JSON.parse(e.data));
+  es.onerror = () => { if (cfg) hideSoon(); };
+}
+}</script></body></html>
