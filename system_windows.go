@@ -53,3 +53,5 @@ func setAutostart(on bool) error {
 }
 
 func background() *exec.Cmd { return nil }
+
+func detached(exe string) *exec.Cmd { return exec.Command(exe, "-hidden") }

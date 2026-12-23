@@ -22,8 +22,13 @@ func background() *exec.Cmd {
 	if err != nil || !strings.Contains(exe, ".app/Contents/MacOS/") {
 		return nil
 	}
+	return detached(exe)
+}
+
+// detached 讓程式脫離現在的程序群組，不跟著啟動它的 .app 一起被關掉。
+func detached(exe string) *exec.Cmd {
 	c := exec.Command(exe, "-hidden")
-	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true} // 不跟著 .app 一起被關掉
+	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	return c
 }
 

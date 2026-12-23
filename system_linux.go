@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 )
 
 func openBrowser(url string) {
@@ -53,3 +54,10 @@ func setAutostart(on bool) error {
 }
 
 func background() *exec.Cmd { return nil }
+
+// detached 讓程式不跟著開它的終端機一起結束。
+func detached(exe string) *exec.Cmd {
+	c := exec.Command(exe, "-hidden")
+	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	return c
+}

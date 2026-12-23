@@ -27,6 +27,9 @@ func must(err error) {
 
 func build(goos, arch, out, ver string) []byte {
 	ld := "-s -w -X main.version=" + ver
+	if u := os.Getenv("UPDATE_URL"); u != "" { // 測試更新時換成假的 GitHub
+		ld += " -X main.updateURL=" + u
+	}
 	if goos == "windows" {
 		ld += " -H windowsgui"
 	}

@@ -20,6 +20,7 @@ jobs:
         run: go test -v .
       - if: runner.os == 'macOS'
         run: |
+          export UPDATE_URL=http://127.0.0.1:8099/latest.json
           for v in 0.0.1 0.0.2; do go run ./tools/pack $v && mv dist/obs-now-playing-mac.zip $v.zip; done
           bash tools/mac-test.sh 0.0.1.zip 0.0.1 0.0.2.zip 0.0.2
   pack:

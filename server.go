@@ -20,6 +20,7 @@ type server struct {
 	core *core
 	host string // 127.0.0.1:port
 	quit func()
+	upd  updater
 }
 
 func (s *server) handler() http.Handler {
@@ -48,6 +49,8 @@ func (s *server) handler() http.Handler {
 		w.WriteHeader(http.StatusNoContent)
 		time.AfterFunc(200*time.Millisecond, s.quit)
 	})
+	m.HandleFunc("POST /api/update/check", s.checkUpdate)
+	m.HandleFunc("POST /api/update/install", s.installUpdate)
 	return s.guard(m)
 }
 

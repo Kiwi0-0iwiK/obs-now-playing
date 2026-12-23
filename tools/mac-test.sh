@@ -1,6 +1,7 @@
 #!/bin/bash
 # 在 Mac 上實際打開 .app：重複點、結束後再開、舊版還在跑時換新版。
-# 用法：tools/mac-test.sh 舊版.zip 舊版號 新版.zip 新版號。會取代「應用程式」裡的 app，只給 CI 用。
+# 用法：tools/mac-test.sh 舊版.zip 舊版號 新版.zip 新版號。舊版要用 UPDATE_URL=http://127.0.0.1:8099/latest.json 打包。
+# 會取代「應用程式」裡的 app，只給 CI 用。
 app="/Applications/OBS Now Playing.app"; url=http://127.0.0.1:47474; bad=0
 check() { if [ "$2" = "$3" ]; then echo "通過  $1"; else echo "失敗  $1：得到「$2」，要「$3」"; bad=1; fi; }
 install() { rm -rf "$app"; unzip -q "$1" 'OBS Now Playing.app/*' -d /Applications; xattr -cr "$app"; }
@@ -28,5 +29,19 @@ install "$3"
 open "$app"; check "舊版還在跑時打開新版" "$? $(wait_version "$4")" "0 $4"
 sleep 3
 check "舊版已經結束" "$(count)" 1
+
+# 從設定頁一鍵更新
+post() { curl -s -m 60 -X POST -H 'Content-Type: application/json' -d '{}' "$url/$1"; }
+web=$(mktemp -d); cp "$3" "$web/pkg"
+echo "{\"tag_name\":\"$4\",\"html_url\":\"x\",\"assets\":[{\"name\":\"obs-now-playing-mac.zip\",\"browser_download_url\":\"http://127.0.0.1:8099/pkg\",\"digest\":\"sha256:$(shasum -a 256 "$3" | cut -d' ' -f1)\"}]}" > "$web/latest.json"
+python3 -m http.server 8099 --bind 127.0.0.1 --directory "$web" 2>/dev/null & srv=$!
+post api/quit; sleep 1; install "$1"; open "$app"; wait_version "$2" >/dev/null
+echo "查詢：$(post api/update/check)"; echo "更新：$(post api/update/install)"
+check "一鍵更新" "$(wait_version "$4")" "$4"
+sleep 4
+check "更新後只有一個程式" "$(count)" 1
+check "沒有留下暫存檔" "$(ls -A /Applications | grep -c obs-now-playing-update)" 0
+open "$app"; check "更新後再點一次" "$? $(version)" "0 $4"
+kill $srv
 curl -s -X POST -H 'Content-Type: application/json' -d '{}' $url/api/quit
 exit $bad

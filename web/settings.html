@@ -51,7 +51,8 @@ section{margin-top:32px}.prof{display:flex;flex-wrap:wrap;align-items:center;gap
 .tip{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:light-dark(#fde4e8,#4a1a26);border-radius:8px;padding:10px 14px;margin-top:10px;font-size:15px}.tip span{flex:1 1 14em}
 .hint{font-size:14px;color:var(--soft);margin:8px 0 0}
 details{margin-top:32px;border-top:1px solid var(--line);padding-top:16px}summary{cursor:pointer;font-weight:700;font-size:17px;min-height:32px}
-footer{margin-top:28px;border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+.upd{margin-top:32px;border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.upd .hint{margin:0}.upd a{color:var(--hot);font-size:14px}
+footer{margin-top:16px;border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
 #msg{background:light-dark(#fde4e8,#4a1a26);padding:10px 14px;border-radius:8px;margin-bottom:16px}
 #end{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center}#end h1:focus{outline:0}#end p{margin:0;color:var(--soft);max-width:30em}
 </style></head><body><main>
@@ -84,7 +85,8 @@ footer{margin-top:28px;border-top:1px solid var(--line);padding-top:16px;display
 <div class="f"><label for="font">字型名稱</label><input id="font" type="text" maxlength="200" placeholder="留空用系統字型，例如 Noto Serif TC"></div>
 <p class="hint"><label for="css">自訂 CSS（可以改的類別有 .w .t .a .bar .time .app .art-box，以及版型 .card .pill .disc .poster .line）</label></p>
 <textarea id="css" spellcheck="false" placeholder=".card { border-radius: 0 }"></textarea></details>
-<footer><span class="hint">設定會自動儲存。關掉這個分頁不影響 OBS，再點一次程式就能回到這裡。<span id="ver"></span></span><button id="quit" type="button">結束程式</button></footer>
+<div class="upd"><span id="ver"></span><button id="upd" type="button">檢查更新</button><span class="hint" id="upd-t" role="status">按了才會連到 GitHub 查版本，不會送出歌名或設定。</span><a id="upd-p" target="_blank" rel="noreferrer" hidden>看改了什麼</a></div>
+<footer><span class="hint">設定會自動儲存。關掉這個分頁不影響 OBS，再點一次程式就能回到這裡。</span><button id="quit" type="button">結束程式</button></footer>
 </main>
 <div id="end" hidden><h1 tabindex="-1">程式已結束</h1><p>這個分頁可以關掉了。OBS 上的畫面也會收起來。</p><p>要再使用時，重新點一次執行檔。</p></div>
 <dialog id="ren" aria-labelledby="ren-h"><form method="dialog"><h2 id="ren-h">改顯示名稱</h2>
@@ -103,7 +105,7 @@ const STYLES = { card: '封面卡片', pill: '小膠囊', disc: '黑膠唱片', 
 const CK = { bar: '進度條', time: '時間', app: '程式名稱', hide: '暫停時自動隱藏', brief: '只在換歌時出現', motion: '動畫效果' };
 const UNIT = { size: '%', opacity: '%', briefSec: ' 秒' };
 const SAMPLE = { app: 'Spotify', dot: '#1ed760', title: '黃昏列車', artist: '海岸線樂團', playing: false, dur: 228, pos: 84, art: '' };
-let S, saveTimer = 0, saving = false, rev = 0, lost = false, ended = false, told = '', sig = {};
+let S, saveTimer = 0, saving = false, rev = 0, lost = false, ended = false, updating = false, told = '', sig = {};
 const link = location.origin.replace('localhost', '127.0.0.1') + '/overlay';
 $('drag').href = link + '?layer-name=' + encodeURIComponent('正在播放') + '&layer-width=640&layer-height=420';
 $('drag').onclick = e => e.preventDefault();
@@ -112,6 +114,7 @@ function warn(t) { $('msg').textContent = t; $('msg').hidden = !t; }
 async function post(path, body) {
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) throw Error(await r.text());
+  return r;
 }
 // 拉滑桿時不要每一格都存，停一下再送
 function save(patch, wait = 0) {
@@ -250,6 +253,58 @@ $('quit').addEventListener('click', async () => {
   $('end').firstElementChild.focus();
   document.title = '已結束 - OBS 正在播放';
 });
+// 更新：按了才連線。新版接手後版本號會變，頁面自動重新載入，結果先記在 sessionStorage。
+const say = t => $('upd-t').textContent = t;
+let found = '';
+$('upd').addEventListener('click', async () => {
+  $('upd').disabled = true;
+  try {
+    if (!found) {
+      say('查詢中…');
+      const r = await (await post('/api/update/check', {})).json();
+      if (r.newer) {
+        found = r.latest;
+        $('upd').textContent = `更新到 ${found}`;
+        $('upd-p').href = r.page;
+        $('upd-p').hidden = false;
+      }
+      say(r.newer ? '有新版本。更新時 OBS 上的畫面會中斷幾秒，設定會保留。' : '已經是最新版。');
+    } else {
+      await send();
+      updating = true;
+      say('下載並更新中，請不要關掉程式…');
+      const r = await (await post('/api/update/install', {})).json();
+      sessionStorage.updated = JSON.stringify(r);
+      say('正在重新啟動…');
+      return setTimeout(() => { // 正常的話，這之前頁面就重新載入了
+        updating = false;
+        delete sessionStorage.updated;
+        connect();
+        $('upd').disabled = false;
+        say('新版沒有成功啟動，還在使用原本的版本。可以再試一次，或到 GitHub 手動下載。');
+        found = '';
+        $('upd').textContent = '檢查更新';
+      }, 40000);
+    }
+  } catch (e) {
+    updating = false;
+    say(e instanceof TypeError ? '連不上程式，請重新點一次執行檔。' : e.message);
+  }
+  $('upd').disabled = false;
+});
+function updated() {
+  const r = JSON.parse(sessionStorage.updated || 'null');
+  if (!r || r.version !== S.version) return;
+  delete sessionStorage.updated;
+  say(`已更新到 ${r.version}。` + ({
+    reload: 'Chrome 擴充功能也更新了，請到 chrome://extensions 按它的重新載入。',
+    manual: 'Chrome 擴充功能也有新版，有裝的話請到下載頁下載，換掉原本的 chrome-extension 資料夾，再到 chrome://extensions 按重新載入。',
+  }[r.ext] || ''));
+  $('upd-p').href = 'https://github.com/Kiwi0-0iwiK/obs-now-playing/releases/latest';
+  $('upd-p').textContent = '下載頁';
+  $('upd-p').hidden = r.ext !== 'manual';
+  document.querySelector('.upd').scrollIntoView({ block: 'center' });
+}
 new ResizeObserver(() => frame.style.transform = `scale(${$('stage').clientWidth / 640})`).observe($('stage'));
 // 瀏覽器對同一個網址最多 6 條連線，設定頁開太多會全部卡住；所以切到背景就斷線，回來再連。
 let es;
@@ -259,7 +314,7 @@ function connect() {
   if (ended) return fetch('/static/icon.png', { cache: 'no-store' }).then(() => location.reload(), () => {}); // 程式又打開了就回到設定
   es = new EventSource('/events?view=settings');
   es.onopen = () => { if (lost) warn(told); lost = false; };
-  es.onerror = () => { lost = true; warn('和程式的連線斷了，重新點一次執行檔就會恢復。'); };
+  es.onerror = () => { if (updating) return; lost = true; warn('和程式的連線斷了，重新點一次執行檔就會恢復。'); };
   es.onmessage = e => {
     const n = JSON.parse(e.data);
     if (S && n.version !== S.version) return location.reload(); // 程式更新過，換上新的頁面
@@ -268,6 +323,7 @@ function connect() {
     S.at = performance.now();
     S.cfg.show ??= {}; S.cfg.names ??= {};
     draw();
+    updated();
   };
 }
 document.addEventListener('visibilitychange', connect);

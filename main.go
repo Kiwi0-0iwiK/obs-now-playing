@@ -68,10 +68,13 @@ func main() {
 	}
 	c := newCore(openConfig(profiles, state), newProvider())
 	c.auto = autostartOn()
-	if c.auto {
+	if c.auto && *data == "" {
 		setAutostart(true) // 執行檔被搬過位置時順便更新路徑
 	}
 	go c.run()
+	if exe, err := exePath(); err == nil {
+		go cleanUpdate(exe)
+	}
 
 	s := &server{core: c, host: host, quit: func() { os.Exit(0) }}
 	if !*hidden {
