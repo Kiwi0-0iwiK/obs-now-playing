@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/http"
 	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"sync"
@@ -117,12 +118,13 @@ type core struct {
 	err     string
 	wake    chan struct{}
 	sites   map[string][]siteTab // 依瀏覽器分開
+	solo    bool                 // 系統一次只回報一個程式（Mac）
 	seek    int                  // 位置跳動時加一，讓畫面重新對時
 }
 
 func newCore(cfg *configStore, p provider) *core {
 	return &core{cfg: cfg, prov: p, srcs: map[string]*source{}, art: map[string][]byte{},
-		clients: map[*client]bool{}, sites: map[string][]siteTab{}, wake: make(chan struct{}, 1)}
+		clients: map[*client]bool{}, sites: map[string][]siteTab{}, solo: runtime.GOOS == "darwin", wake: make(chan struct{}, 1)}
 }
 
 func (c Config) name(id, orig string) string {
@@ -213,6 +215,16 @@ func (c *core) update(tracks []Track, err error, now time.Time) (changed bool) {
 		}
 		if tab := c.stillPlaying(id, paused[id], now); tab != nil {
 			best[id] = tab.track(t.RawApp, now)
+		}
+	}
+	if c.solo { // 系統正在回報別的程式時，用擴充功能補上還在播的瀏覽器
+		for id := range c.sites {
+			if _, ok := best[id]; ok {
+				continue
+			}
+			if tab := c.stillPlaying(id, nil, now); tab != nil {
+				best[id], infos[id] = tab.track(id, now), identify(id, "")
+			}
 		}
 	}
 	for id := range c.srcs {

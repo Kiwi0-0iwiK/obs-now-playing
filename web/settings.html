@@ -163,7 +163,7 @@ function draw() {
   const row = (id, name, sub, extra = '') => `<div class="s"><label><input type="radio" name="src" id="r-${esc(id)}" value="${esc(id)}" ${c.pick === id ? 'checked' : ''}><span><b>${esc(name)}</b><small>${esc(sub)}</small></span></label>${extra}</div>`;
   let h = row('auto', '自動', '跟著最近開始播放的程式');
   for (const a of apps) h += row(a.id, a.name, (a.playing ? '' : '（暫停）') + (a.site ? a.site + '：' : '') + a.title,
-    `<label class="in"><input type="checkbox" id="c-${esc(a.id)}" data-app="${esc(a.id)}" ${a.show ? 'checked' : ''} ${c.pick === 'auto' ? '' : 'disabled'}>自動時可顯示</label><button type="button" class="re" id="n-${esc(a.id)}" data-ren="${esc(a.id)}" aria-label="改 ${esc(a.name)} 的顯示名稱">改名</button>`);
+    `<label class="in"><input type="checkbox" id="c-${esc(a.id)}" data-app="${esc(a.id)}" ${a.show ? 'checked' : ''}>自動時可顯示</label><button type="button" class="re" id="n-${esc(a.id)}" data-ren="${esc(a.id)}" aria-label="改 ${esc(a.name)} 的顯示名稱">改名</button>`);
   if (c.pick !== 'auto' && !apps.some(a => a.id === c.pick)) h += row(c.pick, c.names[c.pick] || c.pick, '目前沒開');
   put('src', h);
   const off = apps.filter(a => !a.show).map(a => a.name);

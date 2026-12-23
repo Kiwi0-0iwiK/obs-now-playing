@@ -256,6 +256,46 @@ func TestTabArt(t *testing.T) {
 	}
 }
 
+// Mac 一次只回報一個程式：Safari 在播時，Chrome 要靠擴充功能補上。
+func TestSolo(t *testing.T) {
+	c := testCore(t)
+	t0 := time.Now()
+	tab := siteTab{ID: 1, Host: "www.youtube.com", Title: "歌A - YouTube", Media: true, Song: "歌A", Artist: "甲"}
+	safari := []Track{{RawApp: "com.apple.Safari", Title: "歌S", Playing: true}}
+	chrome := []Track{{RawApp: "com.google.Chrome", Title: "歌A", Artist: "甲", Playing: true}}
+	cfg := c.cfg.get()
+	cfg.Show = map[string]bool{"chrome": true}
+	c.cfg.set("default", cfg)
+
+	c.solo = false
+	c.setSites("chrome", []siteTab{tab}, t0)
+	c.update(safari, nil, t0)
+	if len(c.srcs) != 1 {
+		t.Fatal("其他平台系統會全部回報，不用補", c.srcs)
+	}
+	c.solo = true
+	c.update(chrome, nil, t0.Add(time.Second))
+	started := c.srcs["chrome"].started
+	c.update(safari, nil, t0.Add(2*time.Second)) // Safari 開始播，系統改報它
+	s := c.srcs["chrome"]
+	if len(c.srcs) != 2 || s == nil || !s.t.Playing || s.site != "www.youtube.com" || s.info.Name != "Chrome" || s.started.After(started) {
+		t.Fatalf("Chrome 要留著 %+v", s)
+	}
+	if got := pick(c); got != "chrome" {
+		t.Fatal("Safari 沒勾選時要繼續顯示 Chrome", got)
+	}
+	cfg.Show["safari"] = true
+	c.cfg.set("default", cfg)
+	if got := pick(c); got != "safari" {
+		t.Fatal("都勾選時要跟著最近開始的", got)
+	}
+	c.setSites("chrome", nil, t0.Add(3*time.Second)) // Chrome 停了
+	c.update(safari, nil, t0.Add(3*time.Second))
+	if len(c.srcs) != 1 {
+		t.Fatal("沒在播就不要留著", c.srcs)
+	}
+}
+
 func TestMergeSameApp(t *testing.T) {
 	c := testCore(t)
 	c.update([]Track{
