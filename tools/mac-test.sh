@@ -35,6 +35,9 @@ post() { curl -s -m 60 -X POST -H 'Content-Type: application/json' -d '{}' "$url
 web=$(mktemp -d); cp "$3" "$web/pkg"
 echo "{\"tag_name\":\"$4\",\"html_url\":\"x\",\"assets\":[{\"name\":\"obs-now-playing-mac.zip\",\"browser_download_url\":\"http://127.0.0.1:8099/pkg\",\"digest\":\"sha256:$(shasum -a 256 "$3" | cut -d' ' -f1)\"}]}" > "$web/latest.json"
 python3 -m http.server 8099 --bind 127.0.0.1 --directory "$web" 2>/dev/null & srv=$!
+t=$SECONDS # Python 的伺服器在 Mac 上可能要查很久的主機名稱才開始接連線
+until curl -sf -m 2 -o /dev/null http://127.0.0.1:8099/latest.json || [ $((SECONDS - t)) -ge 90 ]; do sleep 1; done
+echo "測試伺服器等了 $((SECONDS - t)) 秒"
 post api/quit; sleep 1; install "$1"; open "$app"; wait_version "$2" >/dev/null
 echo "查詢：$(post api/update/check)"; echo "更新：$(post api/update/install)"
 check "一鍵更新" "$(wait_version "$4")" "$4"
