@@ -1,5 +1,8 @@
 name: build
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: ['**'] # 發布時建立的標籤不用再測，同一份程式在 main 已經測過
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
