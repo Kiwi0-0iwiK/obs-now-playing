@@ -20,8 +20,8 @@ var knownApps = []appInfo{
 	{"tidal", "TIDAL", "#e8e8e8", true, []string{"tidal"}},
 	{"deezer", "Deezer", "#b77bff", true, []string{"deezer"}},
 	{"kkbox", "KKBOX", "#3fc8f4", true, []string{"kkbox"}},
-	{"qqmusic", "QQ 音樂", "#ffd84d", true, []string{"qqmusic"}},
-	{"netease", "網易雲音樂", "#ff5a5a", true, []string{"cloudmusic", "netease"}},
+	{"qqmusic", "QQ Music", "#ffd84d", true, []string{"qqmusic"}},
+	{"netease", "NetEase Cloud Music", "#ff5a5a", true, []string{"cloudmusic", "netease"}},
 	{"foobar2000", "foobar2000", "#d9d9d9", true, []string{"foobar"}},
 	{"musicbee", "MusicBee", "#ffb84d", true, []string{"musicbee"}},
 	{"aimp", "AIMP", "#ff9a3d", true, []string{"aimp"}},
@@ -31,7 +31,7 @@ var knownApps = []appInfo{
 	{"vlc", "VLC", "#ff9a3d", false, []string{"vlc", "videolan"}},
 	{"mpchc", "MPC-HC", "#9fc4ff", false, []string{"mpc-hc", "mpc-be"}},
 	{"mpv", "mpv", "#c58bff", false, []string{"mpv"}},
-	{"mediaplayer", "媒體播放器", "#ff9a5c", false, []string{"zunemusic", "zunevideo"}},
+	{"mediaplayer", "Media Player", "#ff9a5c", false, []string{"zunemusic", "zunevideo"}},
 	{"edge", "Edge", "#4cc2ff", false, []string{"msedge", "microsoft.edge", "edgemac", "microsoft-edge"}},
 	{"brave", "Brave", "#ff7a4d", false, []string{"brave"}},
 	{"opera", "Opera", "#ff5a6b", false, []string{"opera"}},
@@ -47,6 +47,7 @@ func identify(raw, display string) appInfo {
 	for _, a := range knownApps {
 		for _, m := range a.match {
 			if strings.Contains(l, m) {
+				a.Name = tr(a.Name)
 				return a
 			}
 		}
@@ -62,7 +63,7 @@ func identify(raw, display string) appInfo {
 func appName(id string) string {
 	for _, a := range knownApps {
 		if a.ID == id {
-			return a.Name
+			return tr(a.Name)
 		}
 	}
 	return prettify(id)

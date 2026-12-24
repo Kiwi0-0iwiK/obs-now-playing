@@ -98,6 +98,7 @@ type stateJSON struct {
 	Profs []string  `json:"profiles,omitempty"`
 	Pick  string    `json:"pickName,omitempty"` // 固定的程式沒開時，設定頁要有名字可以顯示
 	Ver   string    `json:"version"`
+	Lang  string    `json:"lang,omitempty"`
 }
 
 type client struct {
@@ -400,7 +401,7 @@ func (c *core) broadcast() {
 	for cl := range c.clients {
 		v := st
 		if cl.kind == "settings" {
-			v.Apps, v.Prof, v.Profs, v.Note = apps, prof, profs, note
+			v.Apps, v.Prof, v.Profs, v.Note, v.Lang = apps, prof, profs, note, current.Load().Code
 		} else { // 疊加畫面不需要知道其他程式在播什麼
 			v.OBS, v.Auto, v.Error = 0, false, ""
 			v.Cfg.Show, v.Cfg.Names = nil, nil

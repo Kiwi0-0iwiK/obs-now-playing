@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "OBS 正在播放：網站名稱",
+  "name": "OBS Now Playing: site names",
   "version": "1.1",
-  "description": "把正在播放的分頁告訴本機的 OBS 正在播放程式。資料只送到這台電腦。",
+  "description": "Tells the OBS Now Playing app on this computer which tab is playing. Nothing leaves your computer.",
   "icons": {
     "64": "icon.png"
   },

@@ -96,7 +96,7 @@ func parseConfig(s string) (c Config, bad []string) {
 			continue
 		}
 		if !c.setLine(l) {
-			bad = append(bad, fmt.Sprintf("第 %d 行「%s」", i+1, l))
+			bad = append(bad, tr("line {0} “{1}”", i+1, l))
 		}
 	}
 	c.clean()
@@ -193,11 +193,11 @@ var badName = regexp.MustCompile(`[\\/:*?"<>|\x00-\x1f]|^\.|\.$|(?i)^(con|prn|au
 func checkName(n string) error {
 	switch {
 	case n == "":
-		return errors.New("請輸入名稱")
+		return errors.New(tr("Please enter a name."))
 	case len([]rune(n)) > 40:
-		return errors.New("名稱太長，最多 40 個字")
+		return errors.New(tr("That name is too long. Use up to 40 characters."))
 	case badName.MatchString(n):
-		return errors.New(`名稱不能用這些字：\ / : * ? " < > |，也不能用句點開頭或結尾`)
+		return errors.New(tr("Names cannot contain {0}, or start or end with a dot.", `\ / : * ? " < > |`))
 	}
 	return nil
 }
@@ -269,7 +269,7 @@ func (s *configStore) fallback(want string) {
 		name = fmt.Sprint(defaultProfile, "-", i)
 	}
 	if err := s.write(name, s.c); err != nil {
-		s.note = "設定檔存不進去：" + err.Error()
+		s.note = tr("Could not save the profile: {0}", err)
 	}
 }
 
@@ -289,15 +289,15 @@ func (s *configStore) load(name string) error {
 	}
 	if !utf8.Valid(b) {
 		if name != s.name {
-			return fmt.Errorf("「%s」不是 UTF-8 編碼，請在記事本用「另存新檔」選 UTF-8", name)
+			return errors.New(tr("“{0}” is not saved as UTF-8. In Notepad, use Save As and choose UTF-8.", name))
 		}
-		s.stamp, s.note = stamp, fmt.Sprintf("「%s」不是 UTF-8 編碼，先沿用原本的設定。請在記事本用「另存新檔」選 UTF-8。", name)
+		s.stamp, s.note = stamp, tr("“{0}” is not saved as UTF-8, so the previous settings are still in use. In Notepad, use Save As and choose UTF-8.", name)
 		return nil
 	}
 	c, bad := parseConfig(string(b))
 	s.c, s.stamp, s.note = c, stamp, ""
 	if len(bad) > 0 {
-		s.note = fmt.Sprintf("設定檔「%s」有看不懂的地方，已經跳過：%s", name, strings.Join(bad[:min(len(bad), 3)], "、"))
+		s.note = tr("Skipped some lines in the profile “{0}”: {1}", name, strings.Join(bad[:min(len(bad), 3)], tr(", ")))
 	}
 	s.remember(name)
 	return nil
@@ -353,7 +353,7 @@ func (s *configStore) set(name string, c Config) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if name != "" && name != s.name {
-		return fmt.Errorf("設定檔已經換成「%s」，剛才的修改沒有存", s.name)
+		return errors.New(tr("The profile was switched to “{0}”, so your last change was not saved.", s.name))
 	}
 	return s.write(s.name, c)
 }
@@ -362,9 +362,16 @@ func (s *configStore) use(name string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.scan(); !slices.Contains(s.list, name) {
-		return fmt.Errorf("找不到設定檔「%s」", name)
+		return errors.New(tr("Profile “{0}” was not found.", name))
 	}
 	return s.load(name)
+}
+
+// reload 重新讀目前的設定檔。
+func (s *configStore) reload() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.load(s.name)
 }
 
 // add 把目前的設定另存成新的設定檔，並切換過去。
@@ -376,7 +383,7 @@ func (s *configStore) add(name string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if _, err := os.Stat(s.file(name)); err == nil {
-		return fmt.Errorf("已經有「%s」了", name)
+		return errors.New(tr("“{0}” already exists.", name))
 	}
 	return s.write(name, s.c)
 }
@@ -397,7 +404,7 @@ func (s *configStore) refresh(now time.Time) {
 			s.gone = 0
 			old := s.name
 			s.fallback("")
-			s.note = fmt.Sprintf("找不到設定檔「%s」，已經換成「%s」。", old, s.name)
+			s.note = tr("Profile “{0}” is gone. Switched to “{1}”.", old, s.name)
 		}
 		return
 	case st.Size() > 0 && stampOf(s.file(s.name)) != s.stamp: // 大小是 0 多半是正在存檔

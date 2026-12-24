@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8">
+<html lang="{{lang}}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OBS 正在播放</title>
+<title>{{OBS Now Playing}}</title>
 <link rel="icon" href="/static/icon.png">
 <link rel="stylesheet" href="/static/widget.css">
 <style>
@@ -11,7 +11,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC
 main{max-width:1160px;margin:auto;padding:24px max(16px,3vw) 48px}
 h1{font-size:30px;line-height:1.1;margin:0;font-weight:900}h2{font-size:19px;margin:0 0 12px}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:18px}
-#obs{font-size:14px;color:var(--soft)}#obs.ok{color:light-dark(#17703a,#6fdc97)}
+#lang{margin-left:auto}#obs{font-size:14px;color:var(--soft)}#obs.ok{color:light-dark(#17703a,#6fdc97)}
 .top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px 36px;margin-top:32px}
 @media(max-width:820px){.top,.cols{grid-template-columns:minmax(0,1fr)}}
@@ -35,10 +35,10 @@ dialog label:not([hidden]){display:block;margin-bottom:14px}dialog input{display
 .acts{display:flex;justify-content:flex-end;gap:10px}.acts .ok{background:var(--hot);color:var(--on);border-color:var(--hot);font-weight:700}
 .s .in{font-size:14px;gap:8px;white-space:nowrap}
 input[type=radio],input[type=checkbox]{accent-color:var(--hot);width:18px;height:18px;flex:none;margin:0}
-.f{display:grid;grid-template-columns:6em 1fr;align-items:center;gap:4px 12px;min-height:50px}
-.f.n{grid-template-columns:6em 1fr 3.2em}.f output{text-align:right;font-variant-numeric:tabular-nums}
+.f{display:grid;grid-template-columns:6.4em 1fr;align-items:center;gap:4px 12px;min-height:50px}
+.f.n{grid-template-columns:6.4em 1fr 3.4em}.f output{text-align:right;font-variant-numeric:tabular-nums}
 input[type=range]{accent-color:var(--hot);width:100%;height:32px}
-.sw{display:flex;flex-wrap:wrap;gap:8px}.sw button,.sw input{width:42px;height:42px;padding:0;background:var(--k)}
+.sw{display:flex;flex-wrap:wrap;gap:8px}.sw button,.sw input{width:38px;height:42px;padding:0;background:var(--k)}
 .sw input{border:1px solid var(--line);border-radius:8px;padding:3px;background:var(--bg);cursor:pointer}
 .sw button:first-child{width:auto;padding:0 12px;background:var(--panel)}
 [aria-pressed=true]{outline:3px solid var(--hot);outline-offset:2px}
@@ -56,58 +56,60 @@ footer{margin-top:16px;border-top:1px solid var(--line);padding-top:16px;display
 #msg{background:light-dark(#fde4e8,#4a1a26);padding:10px 14px;border-radius:8px;margin-bottom:16px}
 #end{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center}#end h1:focus{outline:0}#end p{margin:0;color:var(--soft);max-width:30em}
 </style></head><body><main>
-<header><h1>OBS 正在播放</h1><span id="obs"></span></header>
+<header><h1>{{OBS Now Playing}}</h1><span id="obs"></span><select id="lang" aria-label="Language"></select></header>
 <div id="msg" role="alert" hidden></div>
 <div class="top">
-<div id="stage"><iframe src="/overlay?preview" title="預覽" tabindex="-1"></iframe></div>
-<div class="add"><h2>加到 OBS</h2>
-<a id="drag" draggable="true">按住我，拖進 OBS 畫面</a>
-<p>拖不進去的話，在 OBS 新增「瀏覽器」來源，貼上網址，寬 640、高 420。</p>
-<button id="copy" type="button">複製網址</button>
-<label class="solo"><input type="checkbox" id="auto">開機時自動在背景啟動</label>
-<p>建議打開。OBS 比這個程式早開的話會抓不到畫面，要在 OBS 對來源按「重新整理」。</p></div>
+<div id="stage"><iframe src="/overlay?preview" title="{{Preview}}" tabindex="-1"></iframe></div>
+<div class="add"><h2>{{Add to OBS}}</h2>
+<a id="drag" draggable="true">{{Drag me into OBS}}</a>
+<p>{{If dragging doesn't work, add a Browser source in OBS, paste the URL, and set it to 640 × 420.}}</p>
+<button id="copy" type="button">{{Copy URL}}</button>
+<label class="solo"><input type="checkbox" id="auto">{{Start in the background when I log in}}</label>
+<p>{{Recommended. If OBS opens before this app, the overlay stays empty until you refresh the source in OBS.}}</p></div>
 </div>
-<div class="prof"><label for="prof">設定檔</label><select id="prof"></select>
-<button id="prof-add" type="button">另存成新的</button><button id="prof-open" type="button">打開資料夾</button>
-<p class="hint">每組設定是一個 .txt。複製出去就是匯出，放進資料夾就能選，用記事本改完存檔會馬上生效。</p></div>
+<div class="prof"><label for="prof">{{Profile}}</label><select id="prof"></select>
+<button id="prof-add" type="button">{{Save as new}}</button><button id="prof-open" type="button">{{Open folder}}</button>
+<p class="hint">{{Each profile is a .txt file. Copy it to share your setup, or drop one into the folder to use it. Edits you save in a text editor apply right away.}}</p></div>
 <div class="cols">
-<div><h2>要顯示哪個程式</h2><fieldset id="src" aria-label="要顯示哪個程式"></fieldset><div id="tip"></div><p class="hint" id="srchint"></p></div>
-<div><h2>外觀</h2>
-<div class="f"><span>主色</span><div class="sw" id="sw"></div></div>
-<div class="f n"><label for="size">大小</label><input id="size" type="range" min="50" max="130" step="1"><output id="size-v" for="size"></output></div>
-<div class="f n"><label for="opacity">底色濃度</label><input id="opacity" type="range" min="0" max="100" step="1"><output id="opacity-v" for="opacity"></output></div>
-<div class="f"><label for="align">靠哪個角</label><select id="align"><option value="bl">左下</option><option value="br">右下</option><option value="tl">左上</option><option value="tr">右上</option></select></div>
+<div><h2>{{Which app to show}}</h2><fieldset id="src" aria-label="{{Which app to show}}"></fieldset><div id="tip"></div><p class="hint" id="srchint"></p></div>
+<div><h2>{{Appearance}}</h2>
+<div class="f"><span>{{Color}}</span><div class="sw" id="sw"></div></div>
+<div class="f n"><label for="size">{{Size}}</label><input id="size" type="range" min="50" max="130" step="1"><output id="size-v" for="size"></output></div>
+<div class="f n"><label for="opacity">{{Background}}</label><input id="opacity" type="range" min="0" max="100" step="1"><output id="opacity-v" for="opacity"></output></div>
+<div class="f"><label for="align">{{Corner}}</label><select id="align"><option value="bl">{{Bottom left}}</option><option value="br">{{Bottom right}}</option><option value="tl">{{Top left}}</option><option value="tr">{{Top right}}</option></select></div>
 <div class="ck" id="ck"></div>
-<div class="f n" id="sec"><label for="briefSec">出現多久</label><input id="briefSec" type="range" min="3" max="30" step="1"><output id="briefSec-v" for="briefSec"></output></div></div>
+<div class="f n" id="sec"><label for="briefSec">{{Show for}}</label><input id="briefSec" type="range" min="3" max="30" step="1"><output id="briefSec-v" for="briefSec"></output></div></div>
 </div>
-<section><h2>版型</h2><div id="styles"></div></section>
-<details><summary>進階</summary>
-<div class="f"><label for="font">字型名稱</label><input id="font" type="text" maxlength="200" placeholder="留空用系統字型，例如 Noto Serif TC"></div>
-<p class="hint"><label for="css">自訂 CSS（可以改的類別有 .w .t .a .bar .time .app .art-box，以及版型 .card .pill .disc .poster .line）</label></p>
+<section><h2>{{Style}}</h2><div id="styles"></div></section>
+<details><summary>{{Advanced}}</summary>
+<div class="f"><label for="font">{{Font}}</label><input id="font" type="text" maxlength="200" placeholder="{{Leave blank for the system font, or enter a name such as Noto Serif}}"></div>
+<p class="hint"><label for="css">{{Custom CSS (classes: .w .t .a .bar .time .app .art-box, and the styles .card .pill .disc .poster .line)}}</label></p>
 <textarea id="css" spellcheck="false" placeholder=".card { border-radius: 0 }"></textarea></details>
-<div class="upd"><span id="ver"></span><button id="upd" type="button">檢查更新</button><span class="hint" id="upd-t" role="status">按了才會連到 GitHub 查版本，不會送出歌名或設定。</span><a id="upd-p" target="_blank" rel="noreferrer" hidden>看改了什麼</a></div>
-<footer><span class="hint">設定會自動儲存。關掉這個分頁不影響 OBS，再點一次程式就能回到這裡。</span><button id="quit" type="button">結束程式</button></footer>
+<div class="upd"><span id="ver"></span><button id="upd" type="button">{{Check for updates}}</button><span class="hint" id="upd-t" role="status">{{Contacts GitHub only when you click. Song titles and settings are never sent.}}</span><a id="upd-p" target="_blank" rel="noreferrer" hidden>{{What's new}}</a></div>
+<footer><span class="hint">{{Settings are saved automatically. Closing this tab doesn't affect OBS. Open the app again to come back here.}}</span><button id="quit" type="button">{{Quit}}</button></footer>
 </main>
-<div id="end" hidden><h1 tabindex="-1">程式已結束</h1><p>這個分頁可以關掉了。OBS 上的畫面也會收起來。</p><p>要再使用時，重新點一次執行檔。</p></div>
-<dialog id="ren" aria-labelledby="ren-h"><form method="dialog"><h2 id="ren-h">改顯示名稱</h2>
+<div id="end" hidden><h1 tabindex="-1">{{The app has quit}}</h1><p>{{You can close this tab. The overlay in OBS is hidden too.}}</p><p>{{Open the app again whenever you need it.}}</p></div>
+<dialog id="ren" aria-labelledby="ren-h"><form method="dialog"><h2 id="ren-h">{{Change display name}}</h2>
 <label><span id="ren-al"></span><input type="text" id="ren-a" maxlength="40" autocomplete="off"></label>
 <label id="ren-sw"><span id="ren-sl"></span><input type="text" id="ren-s" maxlength="40" autocomplete="off"></label>
-<p class="hint">留空就用回原本的名稱。</p>
-<div class="acts"><button type="button" id="ren-no">取消</button><button class="ok" value="ok">儲存</button></div></form></dialog>
-<dialog id="new" aria-labelledby="new-h"><form method="dialog"><h2 id="new-h">另存成新的設定檔</h2>
-<label>名稱<input type="text" id="new-n" maxlength="40" autocomplete="off" placeholder="例如 game"></label>
-<p class="hint">會用現在的設定建立，並切換過去。</p>
-<div class="acts"><button type="button" id="new-no">取消</button><button class="ok" value="ok">儲存</button></div></form></dialog>
+<p class="hint">{{Leave blank to use the original name.}}</p>
+<div class="acts"><button type="button" id="ren-no">{{Cancel}}</button><button class="ok" value="ok">{{Save}}</button></div></form></dialog>
+<dialog id="new" aria-labelledby="new-h"><form method="dialog"><h2 id="new-h">{{Save as a new profile}}</h2>
+<label>{{Name}}<input type="text" id="new-n" maxlength="40" autocomplete="off" placeholder="{{e.g. game}}"></label>
+<p class="hint">{{Copies your current settings and switches to the new profile.}}</p>
+<div class="acts"><button type="button" id="new-no">{{Cancel}}</button><button class="ok" value="ok">{{Save}}</button></div></form></dialog>
+<script>const LANG = {{words}};</script>
 <script src="/static/widget.js"></script>
 <script>{
 const $ = i => document.getElementById(i);
-const STYLES = { card: '封面卡片', pill: '小膠囊', disc: '黑膠唱片', poster: '直式海報', line: '純文字' };
-const CK = { bar: '進度條', time: '時間', app: '程式名稱', hide: '暫停時自動隱藏', brief: '只在換歌時出現', motion: '動畫效果' };
-const UNIT = { size: '%', opacity: '%', briefSec: ' 秒' };
-const SAMPLE = { app: 'Spotify', dot: '#1ed760', title: '黃昏列車', artist: '海岸線樂團', playing: false, dur: 228, pos: 84, art: '' };
+const STYLES = { card: t('Card'), pill: t('Pill'), disc: t('Vinyl'), poster: t('Poster'), line: t('Text only') };
+const CK = { bar: t('Progress bar'), time: t('Time'), app: t('App name'), hide: t('Hide when paused'), brief: t('Only when the song changes'), motion: t('Animations') };
+const UNIT = { size: '%', opacity: '%', briefSec: t(' s') };
+const SAMPLE = { app: 'Spotify', dot: '#1ed760', title: t('Sunset Express'), artist: t('Coastline'), playing: false, dur: 228, pos: 84, art: '' };
+const DOCS = `https://github.com/Kiwi0-0iwiK/obs-now-playing/blob/main/${LANG.code === 'zh-TW' ? 'README.zh-TW.md' : 'README.md'}#chrome-extension`;
 let S, saveTimer = 0, saving = false, rev = 0, lost = false, ended = false, updating = false, told = '', sig = {};
 const link = location.origin.replace('localhost', '127.0.0.1') + '/overlay';
-$('drag').href = link + '?layer-name=' + encodeURIComponent('正在播放') + '&layer-width=640&layer-height=420';
+$('drag').href = link + '?layer-name=' + encodeURIComponent(t('Now Playing')) + '&layer-width=640&layer-height=420';
 $('drag').onclick = e => e.preventDefault();
 
 function warn(t) { $('msg').textContent = t; $('msg').hidden = !t; }
@@ -132,7 +134,7 @@ async function send() {
   try { await post('/api/config?p=' + encodeURIComponent(S.profile), S.cfg); warn(''); } catch (e) {
     if (r === rev) saving = false;
     connect(); // 沒存成功，重新拿一次真正的設定
-    return warn(e.message || '設定沒有存成功');
+    return warn(e.message || t('Your settings were not saved.'));
   }
   if (r === rev) saving = false; // 存的時候又改了，就等下一次
 }
@@ -155,33 +157,33 @@ function feed() {
 function draw() {
   feed();
   const c = S.cfg, apps = S.apps || [];
-  $('obs').textContent = S.obs ? 'OBS 已連上' : 'OBS 還沒連上';
+  $('obs').textContent = S.obs ? t('OBS connected') : t('OBS not connected yet');
   $('obs').className = S.obs ? 'ok' : '';
   $('auto').checked = S.autostart;
-  $('ver').textContent = `版本 ${S.version}`;
-  const tell = S.error ? '讀不到系統的播放資訊：' + S.error : S.note || '';
+  $('ver').textContent = t('Version {0}', S.version);
+  const tell = S.error ? t('Could not read what is playing: {0}', S.error) : S.note || '';
   if (tell !== told) warn(told = tell);
   put('prof', (S.profiles || []).map(p => `<option>${esc(p)}</option>`).join(''));
   $('prof').value = S.profile;
   $('sec').hidden = !c.brief;
   const row = (id, name, sub, extra = '') => `<div class="s"><label><input type="radio" name="src" id="r-${esc(id)}" value="${esc(id)}" ${c.pick === id ? 'checked' : ''}><span><b>${esc(name)}</b><small>${esc(sub)}</small></span></label>${extra}</div>`;
-  let h = row('auto', '自動', '跟著最近開始播放的程式');
-  for (const a of apps) h += row(a.id, a.name, (a.playing ? '' : '（暫停）') + (a.site ? a.site + '：' : '') + a.title,
-    `<label class="in"><input type="checkbox" id="c-${esc(a.id)}" data-app="${esc(a.id)}" ${a.show ? 'checked' : ''}>自動時可顯示</label><button type="button" class="re" id="n-${esc(a.id)}" data-ren="${esc(a.id)}" aria-label="改 ${esc(a.name)} 的顯示名稱">改名</button>`);
-  if (c.pick !== 'auto' && !apps.some(a => a.id === c.pick)) h += row(c.pick, S.pickName, '目前沒開');
+  let h = row('auto', t('Automatic'), t('Follows whichever app started playing last'));
+  for (const a of apps) h += row(a.id, a.name, (a.playing ? '' : t('(Paused) ')) + (a.site ? t('{0}: ', a.site) : '') + a.title,
+    `<label class="in"><input type="checkbox" id="c-${esc(a.id)}" data-app="${esc(a.id)}" ${a.show ? 'checked' : ''}>${t('Allow in Automatic')}</label><button type="button" class="re" id="n-${esc(a.id)}" data-ren="${esc(a.id)}" aria-label="${esc(t('Rename {0}', a.name))}">${t('Rename')}</button>`);
+  if (c.pick !== 'auto' && !apps.some(a => a.id === c.pick)) h += row(c.pick, S.pickName, t('Not running'));
   put('src', h);
   const off = apps.filter(a => !a.show).map(a => a.name);
   // 正在播卻沒勾選時最容易以為壞掉，直接給一顆按鈕
   const miss = c.pick === 'auto' ? apps.filter(a => a.playing && !a.show) : [];
   // 固定的程式沒在播、別的程式在播時，畫面空著也容易以為壞掉
   const stuck = c.pick !== 'auto' && !apps.some(a => a.id === c.pick && a.playing) ? apps.find(a => a.playing) : null;
-  put('tip', (stuck ? `<div class="tip"><span>現在固定顯示 ${esc(S.pickName)}，所以 ${esc(stuck.name)} 正在播也不會出現。</span><button type="button" id="t-auto" data-auto>改成自動</button></div>` : '') + miss.map(a => `<div class="tip"><span>${esc(a.name)} 正在播放，但沒有勾選，所以不會顯示在 OBS。</span><button type="button" id="t-${esc(a.id)}" data-on="${esc(a.id)}">顯示 ${esc(a.name)}</button></div>`).join('')
-    + (apps.some(a => a.browser && a.playing && a.show && !a.site) ? '<p class="hint">想顯示 YouTube、Bilibili 這類網站名稱，可以裝程式資料夾裡的 chrome-extension，步驟在 README。</p>' : ''));
-  $('srchint').textContent = !apps.length ? '開始播放音樂後，程式會自動出現在這裡。'
-    : c.pick === 'auto' && off.length ? `${off.join('、')} 沒有勾選，不會顯示。瀏覽器預設不勾，免得不想公開的影片標題出現在直播上。` : '';
+  put('tip', (stuck ? `<div class="tip"><span>${esc(t('Only {0} is shown right now, so {1} stays hidden even while it plays.', S.pickName, stuck.name))}</span><button type="button" id="t-auto" data-auto>${t('Switch to Automatic')}</button></div>` : '') + miss.map(a => `<div class="tip"><span>${esc(t('{0} is playing but not allowed, so it stays hidden in OBS.', a.name))}</span><button type="button" id="t-${esc(a.id)}" data-on="${esc(a.id)}">${esc(t('Show {0}', a.name))}</button></div>`).join('')
+    + (apps.some(a => a.browser && a.playing && a.show && !a.site) ? `<p class="hint">${t('Want site names such as YouTube or Bilibili? Install the included Chrome extension.')} <a href="${DOCS}" target="_blank" rel="noreferrer">${t('How to install it')}</a></p>` : ''));
+  $('srchint').textContent = !apps.length ? t('Play some music and the app will show up here.')
+    : c.pick === 'auto' && off.length ? t('Not shown: {0}. Browsers are off by default so private video titles never end up on stream.', off.join(t(', '))) : '';
   const pal = ['', '#ffffff', '#ff7d95', '#ffd166', '#7fd8ff', '#b79cff'];
-  put('sw', pal.map(k => `<button type="button" id="k-${k.slice(1) || 'auto'}" data-c="${k}" style="--k:${k}" aria-label="${k || '跟著封面'}" aria-pressed="${k === c.color}">${k ? '' : '跟著封面'}</button>`).join('')
-    + `<input type="color" id="custom" aria-label="自訂顏色" value="${esc(c.color || '#ff9d86')}" aria-pressed="${!pal.includes(c.color)}">`);
+  put('sw', pal.map(k => `<button type="button" id="k-${k.slice(1) || 'auto'}" data-c="${k}" style="--k:${k}" aria-label="${k || t('Match cover')}" aria-pressed="${k === c.color}">${k ? '' : t('Match cover')}</button>`).join('')
+    + `<input type="color" id="custom" aria-label="${t('Custom color')}" value="${esc(c.color || '#ff9d86')}" aria-pressed="${!pal.includes(c.color)}">`);
   for (const k of ['size', 'opacity', 'briefSec', 'align', 'font', 'css']) if (document.activeElement !== $(k)) $(k).value = c[k];
   for (const k in UNIT) { $(k + '-v').textContent = c[k] + UNIT[k]; $(k).setAttribute('aria-valuetext', c[k] + UNIT[k]); }
   put('ck', Object.keys(CK).map(k => `<label><input type="checkbox" id="k_${k}" data-k="${k}" ${c[k] ? 'checked' : ''}>${CK[k]}</label>`).join(''));
@@ -200,11 +202,11 @@ $('src').addEventListener('click', e => {
   const id = e.target.dataset.ren;
   if (!id) return;
   ren = S.apps.find(x => x.id === id);
-  $('ren-al').textContent = `「${ren.orig}」顯示成`;
+  $('ren-al').textContent = t('Show “{0}” as', ren.orig);
   $('ren-a').placeholder = ren.orig;
   $('ren-a').value = S.cfg.names[id] || '';
   $('ren-sw').hidden = !ren.siteOrig;
-  $('ren-sl').textContent = `網站「${ren.siteOrig}」顯示成`;
+  $('ren-sl').textContent = t('Show the site “{0}” as', ren.siteOrig);
   $('ren-s').placeholder = ren.siteOrig;
   $('ren-s').value = S.cfg.names['site:' + ren.siteOrig] || '';
   $('ren').returnValue = '';
@@ -239,9 +241,15 @@ $('new').addEventListener('close', () => { if ($('new').returnValue === 'ok') pr
 $('auto').addEventListener('change', async e => {
   try { await post('/api/autostart', { on: e.target.checked }); } catch (x) { warn(x.message); e.target.checked = !e.target.checked; }
 });
+$('lang').innerHTML = LANG.all.map(l => `<option value="${l.code}" lang="${l.code}">${l.name}</option>`).join('');
+$('lang').value = LANG.code;
+$('lang').addEventListener('change', async e => {
+  await send(); // 還沒存的先存，換語言會重新載入頁面
+  try { await post('/api/language', { lang: e.target.value }); location.reload(); } catch (x) { warn(x.message); e.target.value = LANG.code; }
+});
 $('copy').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(link); $('copy').textContent = '已複製'; } catch { $('copy').textContent = link; }
-  setTimeout(() => $('copy').textContent = '複製網址', 4000);
+  try { await navigator.clipboard.writeText(link); $('copy').textContent = t('Copied'); } catch { $('copy').textContent = link; }
+  setTimeout(() => $('copy').textContent = t('Copy URL'), 4000);
 });
 $('quit').addEventListener('click', async () => {
   await send(); // 剛改完還沒存的先存
@@ -251,7 +259,7 @@ $('quit').addEventListener('click', async () => {
   document.querySelector('main').hidden = true;
   $('end').hidden = false;
   $('end').firstElementChild.focus();
-  document.title = '已結束 - OBS 正在播放';
+  document.title = t('Closed - OBS Now Playing');
 });
 // 更新：按了才連線。新版接手後版本號會變，頁面自動重新載入，結果先記在 sessionStorage。
 const say = t => $('upd-t').textContent = t;
@@ -260,35 +268,35 @@ $('upd').addEventListener('click', async () => {
   $('upd').disabled = true;
   try {
     if (!found) {
-      say('查詢中…');
+      say(t('Checking…'));
       const r = await (await post('/api/update/check', {})).json();
       if (r.newer) {
         found = r.latest;
-        $('upd').textContent = `更新到 ${found}`;
+        $('upd').textContent = t('Update to {0}', found);
         $('upd-p').href = r.page;
         $('upd-p').hidden = false;
       }
-      say(r.newer ? '有新版本。更新時 OBS 上的畫面會中斷幾秒，設定會保留。' : '已經是最新版。');
+      say(r.newer ? t('A new version is available. The overlay will disappear for a few seconds; your settings are kept.') : t('You have the latest version.'));
     } else {
       await send();
       updating = true;
-      say('下載並更新中，請不要關掉程式…');
+      say(t('Downloading and updating. Please keep the app open…'));
       const r = await (await post('/api/update/install', {})).json();
       sessionStorage.updated = JSON.stringify(r);
-      say('正在重新啟動…');
+      say(t('Restarting…'));
       return setTimeout(() => { // 正常的話，這之前頁面就重新載入了
         updating = false;
         delete sessionStorage.updated;
         connect();
         $('upd').disabled = false;
-        say('新版沒有成功啟動，還在使用原本的版本。可以再試一次，或到 GitHub 手動下載。');
+        say(t('The new version did not start, so you are still on the previous one. Try again, or download it from GitHub.'));
         found = '';
-        $('upd').textContent = '檢查更新';
+        $('upd').textContent = t('Check for updates');
       }, 40000);
     }
   } catch (e) {
     updating = false;
-    say(e instanceof TypeError ? '連不上程式，請重新點一次執行檔。' : e.message);
+    say(e instanceof TypeError ? t('Could not reach the app. Please open it again.') : e.message);
   }
   $('upd').disabled = false;
 });
@@ -296,12 +304,12 @@ function updated() {
   const r = JSON.parse(sessionStorage.updated || 'null');
   if (!r || r.version !== S.version) return;
   delete sessionStorage.updated;
-  say(`已更新到 ${r.version}。` + ({
-    reload: 'Chrome 擴充功能也更新了，請到 chrome://extensions 按它的重新載入。',
-    manual: 'Chrome 擴充功能也有新版，有裝的話請到下載頁下載，換掉原本的 chrome-extension 資料夾，再到 chrome://extensions 按重新載入。',
+  say(t('Updated to {0}.', r.version) + ({
+    reload: ' ' + t('The Chrome extension was updated too. Open chrome://extensions and press its reload button.'),
+    manual: ' ' + t('The Chrome extension has a new version too. If you use it, download it, replace your chrome-extension folder, then press reload in chrome://extensions.'),
   }[r.ext] || ''));
   $('upd-p').href = 'https://github.com/Kiwi0-0iwiK/obs-now-playing/releases/latest';
-  $('upd-p').textContent = '下載頁';
+  $('upd-p').textContent = t('Download page');
   $('upd-p').hidden = r.ext !== 'manual';
   document.querySelector('.upd').scrollIntoView({ block: 'center' });
 }
@@ -314,10 +322,10 @@ function connect() {
   if (ended) return fetch('/static/icon.png', { cache: 'no-store' }).then(() => location.reload(), () => {}); // 程式又打開了就回到設定
   es = new EventSource('/events?view=settings');
   es.onopen = () => { if (lost) warn(told); lost = false; };
-  es.onerror = () => { if (updating) return; lost = true; warn('和程式的連線斷了，重新點一次執行檔就會恢復。'); };
+  es.onerror = () => { if (updating) return; lost = true; warn(t('Lost the connection to the app. Open it again to reconnect.')); };
   es.onmessage = e => {
     const n = JSON.parse(e.data);
-    if (S && n.version !== S.version) return location.reload(); // 程式更新過，換上新的頁面
+    if (S && n.version !== S.version || n.lang !== LANG.code) return location.reload(); // 程式更新過或換了語言，換上新的頁面
     if (saving && S) n.cfg = S.cfg;
     S = n;
     S.at = performance.now();

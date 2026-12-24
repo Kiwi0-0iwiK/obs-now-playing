@@ -456,7 +456,7 @@ func TestProfiles(t *testing.T) {
 	os.WriteFile(s.file("遊戲"), []byte("size = 145\nbad"), 0o644)
 	os.WriteFile(s.file("new"), []byte("size = 70"), 0o644)
 	next()
-	if s.get().Size != 145 || !slices.Contains(s.list, "new") || !strings.Contains(s.note, "第 2 行") {
+	if s.get().Size != 145 || !slices.Contains(s.list, "new") || !strings.Contains(s.note, "line 2") {
 		t.Fatal("外面改的檔案要馬上讀進來", s.get().Size, s.list, s.note)
 	}
 	os.WriteFile(s.file("遊戲"), nil, 0o644)

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><title>正在播放</title>
+<html lang="{{lang}}"><head><meta charset="utf-8"><title>{{Now Playing}}</title>
 <link rel="stylesheet" href="/static/widget.css">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:transparent}
@@ -12,7 +12,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent}
 <script>{
 const slot = document.getElementById('slot'), user = document.getElementById('user');
 const preview = new URLSearchParams(location.search).has('preview');
-const SAMPLE = { id: 'sample', app: 'Spotify', dot: '#1ed760', title: '這裡會顯示歌名', artist: '歌手', playing: true, dur: 228, pos: 84, art: '' };
+const SAMPLE = { id: 'sample', app: 'Spotify', dot: '#1ed760', title: '{{Song title}}', artist: '{{Artist}}', playing: true, dur: 228, pos: 84, art: '' };
 const HIDE_DELAY = 300; // 毫秒；換歌的瞬間可能短暫暫停，稍等一下再收
 let cfg, now, base = 0, at = 0, drawn = '', timer = 0, hideTimer = 0, version, want = null, busy = false;
 let briefSong = null, briefTimer = 0; // 只在換歌時出現：正在顯示或已經顯示過的那首

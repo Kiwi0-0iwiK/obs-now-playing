@@ -17,11 +17,11 @@ import (
 var version = "dev"
 
 func main() {
-	port := flag.Int("port", 47474, "本機網頁的連接埠")
-	hidden := flag.Bool("hidden", false, "啟動時不要打開設定頁（開機啟動用）")
-	data := flag.String("data", "", "設定改放在這個資料夾")
-	dump := flag.Bool("dump", false, "印出目前讀到的播放資訊就結束")
-	ver := flag.Bool("version", false, "印出版本")
+	port := flag.Int("port", 47474, "port of the local web page")
+	hidden := flag.Bool("hidden", false, "start without opening the settings page")
+	data := flag.String("data", "", "keep settings in this folder")
+	dump := flag.Bool("dump", false, "print what is playing and exit")
+	ver := flag.Bool("version", false, "print the version")
 	flag.Parse()
 
 	if *ver {
@@ -32,6 +32,16 @@ func main() {
 		dumpTracks()
 		return
 	}
+
+	state := *data
+	if state == "" {
+		dir, err := os.UserConfigDir()
+		if err != nil {
+			dir = "."
+		}
+		state = filepath.Join(dir, appID)
+	}
+	loadLanguage(state)
 
 	host := fmt.Sprintf("127.0.0.1:%d", *port)
 	url := "http://" + host + "/"
@@ -50,20 +60,15 @@ func main() {
 			return
 		}
 		if ln, err = replace(url, host); err != nil {
-			fatal("另一個版本還在執行，沒辦法自動結束它。請先在設定頁按「結束程式」，再打開一次。\n" + err.Error())
+			fatal(tr("Another version is still running and could not be closed. Press Quit on its settings page, then open this one again.") + "\n" + err.Error())
 		}
 	}
 	if err != nil {
-		fatal(fmt.Sprintf("連接埠 %d 被別的程式占用了，沒辦法啟動。\n%v", *port, err))
+		fatal(tr("Cannot start: port {0} is used by another program.", *port) + "\n" + err.Error())
 	}
 
-	state, profiles := *data, filepath.Join(*data, "profiles")
-	if state == "" {
-		dir, err := os.UserConfigDir()
-		if err != nil {
-			dir = "."
-		}
-		state = filepath.Join(dir, appID)
+	profiles := filepath.Join(state, "profiles")
+	if *data == "" {
 		profiles = profilesDir(state)
 	}
 	c := newCore(openConfig(profiles, state), newProvider())
@@ -76,7 +81,7 @@ func main() {
 		go cleanUpdate(exe)
 	}
 
-	s := &server{core: c, host: host, quit: func() { os.Exit(0) }}
+	s := &server{core: c, host: host, state: state, quit: func() { os.Exit(0) }}
 	if !*hidden {
 		openBrowser(url)
 	}
@@ -100,7 +105,7 @@ func launch(cmd *exec.Cmd, url string) {
 	if runningVersion(url) != version {
 		cmd.Args = append(cmd.Args, os.Args[1:]...)
 		if err := cmd.Start(); err != nil {
-			fatal("沒辦法啟動。\n" + err.Error())
+			fatal(tr("Cannot start.") + "\n" + err.Error())
 		}
 		done := make(chan bool)
 		go func() { cmd.Wait(); close(done) }()
@@ -111,7 +116,7 @@ func launch(cmd *exec.Cmd, url string) {
 			case <-time.After(100 * time.Millisecond):
 			}
 			if time.Now().After(end) {
-				fatal("程式沒有在時間內啟動，請再打開一次。")
+				fatal(tr("The app took too long to start. Please open it again."))
 			}
 		}
 	}
@@ -153,7 +158,7 @@ func replace(url, host string) (ln net.Listener, err error) {
 func dumpTracks() {
 	ts, err := newProvider().Poll()
 	if err != nil {
-		fmt.Println("錯誤:", err)
+		fmt.Println("error:", err)
 	}
 	for _, t := range ts {
 		n := 0
@@ -163,5 +168,5 @@ func dumpTracks() {
 		fmt.Printf("%s (%s) playing=%v pos=%.1f dur=%.1f art=%d bytes\n  %q / %q / %q\n",
 			identify(t.RawApp, t.AppName).Name, t.RawApp, t.Playing, t.Pos, t.Dur, n, t.Title, t.Artist, t.Album)
 	}
-	fmt.Println("共", len(ts), "筆")
+	fmt.Println(len(ts), "found")
 }

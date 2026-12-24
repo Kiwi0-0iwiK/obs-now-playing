@@ -32,10 +32,16 @@ func detached(exe string) *exec.Cmd {
 	return c
 }
 
+// 從 Finder 打開的程式沒有 LANG，要問系統設定。
+func systemLanguage() string {
+	b, _ := exec.Command("defaults", "read", "-g", "AppleLanguages").Output()
+	return strings.Trim(string(b), "() \n\t\"")
+}
+
 func fatal(msg string) {
 	os.Stderr.WriteString(msg + "\n")
 	exec.Command("osascript", "-e", "on run argv", "-e",
-		`display alert "OBS 正在播放" message (item 1 of argv)`, "-e", "end run", msg).Run()
+		"display alert (item 1 of argv) message (item 2 of argv)", "-e", "end run", tr("OBS Now Playing"), msg).Run()
 	os.Exit(1)
 }
 
@@ -63,7 +69,7 @@ func setAutostart(on bool) error {
 	}
 	// 從「下載項目」直接打開時，macOS 會在每次都不同的暫時位置執行，寫進去下次就找不到
 	if strings.Contains(exe, "/AppTranslocation/") {
-		return errors.New("請先把程式移到「應用程式」，再從那裡打開，才能設定開機啟動")
+		return errors.New(tr("Move the app to the Applications folder and open it from there first."))
 	}
 	if err := os.MkdirAll(filepath.Dir(f), 0o755); err != nil {
 		return err

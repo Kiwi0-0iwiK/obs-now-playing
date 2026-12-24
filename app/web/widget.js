@@ -2,6 +2,8 @@
 // 疊加畫面和設定頁的縮圖共用這份繪製程式。
 const NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="7" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M10 18V6l11-2v12"/></svg>';
 const FONT = '"Noto Sans TC","Microsoft JhengHei UI","PingFang TC","Noto Sans CJK TC",system-ui,sans-serif';
+// 查對照表，沒有就用英文原文；{0}、{1} 換成後面的參數。OBS 上的畫面沒有要翻譯的字，不會有 LANG。
+const t = (s, ...a) => (LANG.words[s] || s).replace(/\{(\d)\}/g, (_, i) => a[i]);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 function clock(s) {

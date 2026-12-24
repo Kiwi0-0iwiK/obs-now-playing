@@ -17,10 +17,11 @@ var webFS embed.FS
 const appID = "obs-now-playing"
 
 type server struct {
-	core *core
-	host string // 127.0.0.1:port
-	quit func()
-	upd  updater
+	core  *core
+	host  string // 127.0.0.1:port
+	state string // 記住語言的資料夾
+	quit  func()
+	upd   updater
 }
 
 func (s *server) handler() http.Handler {
@@ -31,7 +32,7 @@ func (s *server) handler() http.Handler {
 		return func(w http.ResponseWriter, r *http.Request) {
 			b, _ := fs.ReadFile(sub, name)
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.Write(b)
+			w.Write(translatePage(b))
 		}
 	}
 	m.HandleFunc("GET /{$}", page("settings.html"))
@@ -44,6 +45,7 @@ func (s *server) handler() http.Handler {
 	m.HandleFunc("POST /api/config", s.postConfig)
 	m.HandleFunc("POST /api/profile", s.postProfile)
 	m.HandleFunc("POST /api/autostart", s.postAutostart)
+	m.HandleFunc("POST /api/language", s.postLanguage)
 	m.HandleFunc("POST /api/site", s.postSite)
 	m.HandleFunc("POST /api/quit", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
@@ -125,7 +127,7 @@ func (s *server) postConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.core.cfg.set(r.URL.Query().Get("p"), c); err != nil {
-		http.Error(w, "設定存不進去："+err.Error(), http.StatusConflict)
+		http.Error(w, tr("Could not save your settings: {0}", err), http.StatusConflict)
 		return
 	}
 	s.core.broadcast()
@@ -175,6 +177,22 @@ func (s *server) postSite(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (s *server) postLanguage(w http.ResponseWriter, r *http.Request) {
+	var v struct{ Lang string }
+	if err := json.NewDecoder(r.Body).Decode(&v); err != nil || !setLanguage(v.Lang) {
+		http.Error(w, "unknown language", http.StatusBadRequest)
+		return
+	}
+	if err := saveLanguage(s.state, v.Lang); err != nil {
+		http.Error(w, tr("Could not save your settings: {0}", err), http.StatusInternalServerError)
+		return
+	}
+	s.core.cfg.reload() // 設定檔的說明文字換成新的語言
+	s.core.broadcast()
+	s.core.kick()
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (s *server) postAutostart(w http.ResponseWriter, r *http.Request) {
 	var v struct{ On bool }
 	if err := json.NewDecoder(r.Body).Decode(&v); err != nil {
@@ -182,7 +200,7 @@ func (s *server) postAutostart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := setAutostart(v.On); err != nil {
-		http.Error(w, "開機啟動設定失敗："+err.Error(), http.StatusInternalServerError)
+		http.Error(w, tr("Could not change the startup setting: {0}", err), http.StatusInternalServerError)
 		return
 	}
 	s.core.mu.Lock()

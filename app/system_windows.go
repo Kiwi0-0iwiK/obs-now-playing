@@ -18,7 +18,7 @@ func openBrowser(url string) {
 
 func fatal(msg string) {
 	m, _ := windows.UTF16PtrFromString(msg)
-	t, _ := windows.UTF16PtrFromString("OBS 正在播放")
+	t, _ := windows.UTF16PtrFromString(tr("OBS Now Playing"))
 	windows.MessageBox(0, m, t, windows.MB_ICONERROR)
 	os.Exit(1)
 }
@@ -55,3 +55,10 @@ func setAutostart(on bool) error {
 func background() *exec.Cmd { return nil }
 
 func detached(exe string) *exec.Cmd { return exec.Command(exe, "-hidden") }
+
+func systemLanguage() string {
+	if l, err := windows.GetUserPreferredUILanguages(windows.MUI_LANGUAGE_NAME); err == nil && len(l) > 0 {
+		return l[0]
+	}
+	return ""
+}

@@ -11,13 +11,13 @@ import (
 
 func openBrowser(url string) {
 	if exec.Command("xdg-open", url).Start() != nil {
-		fmt.Println("設定頁：", url)
+		fmt.Println(tr("Settings page:"), url)
 	}
 }
 
 func fatal(msg string) {
 	fmt.Fprintln(os.Stderr, msg)
-	exec.Command("notify-send", "OBS 正在播放", msg).Run()
+	exec.Command("notify-send", tr("OBS Now Playing"), msg).Run()
 	os.Exit(1)
 }
 
@@ -60,4 +60,13 @@ func detached(exe string) *exec.Cmd {
 	c := exec.Command(exe, "-hidden")
 	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	return c
+}
+
+func systemLanguage() string {
+	for _, k := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
+		if v := os.Getenv(k); v != "" {
+			return v
+		}
+	}
+	return ""
 }

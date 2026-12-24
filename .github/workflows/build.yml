@@ -15,9 +15,9 @@ jobs:
         with:
           go-version-file: go.mod
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y dbus && dbus-run-session -- go test -v .
+        run: sudo apt-get update && sudo apt-get install -y dbus && dbus-run-session -- go test -v ./app
       - if: runner.os != 'Linux'
-        run: go test -v .
+        run: go test -v ./app
       - if: runner.os == 'macOS'
         run: |
           export UPDATE_URL=http://127.0.0.1:8099/latest.json

@@ -33,7 +33,7 @@ func build(goos, arch, out, ver string) []byte {
 	if goos == "windows" {
 		ld += " -H windowsgui"
 	}
-	c := exec.Command("go", "build", "-trimpath", "-ldflags", ld, "-o", out, ".")
+	c := exec.Command("go", "build", "-trimpath", "-ldflags", ld, "-o", out, "./app")
 	c.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS="+goos, "GOARCH="+arch)
 	c.Stderr = os.Stderr
 	must(c.Run())
@@ -118,7 +118,7 @@ func main() {
 	must(err)
 	defer os.RemoveAll(tmp)
 	must(os.MkdirAll("dist", 0o755))
-	readme, err := os.ReadFile("README.md")
+	readme, err := os.ReadFile("tools/pack/package-readme.md") // 壓縮檔裡放簡短版，完整的有圖片，在 GitHub 上看
 	must(err)
 	legal, err := os.ReadFile("THIRD-PARTY-LICENSES.txt")
 	must(err)
@@ -132,10 +132,10 @@ func main() {
 		bin[j] = build(j.goos, j.arch, filepath.Join(tmp, j.goos+j.arch), ver)
 	}
 	rest := []entry{{"README.md", 0o644, readme}, {"THIRD-PARTY-LICENSES.txt", 0o644, legal}}
-	exts, err := os.ReadDir("chrome-extension")
+	exts, err := os.ReadDir("app/chrome-extension")
 	must(err)
 	for _, e := range exts {
-		b, err := os.ReadFile(filepath.Join("chrome-extension", e.Name()))
+		b, err := os.ReadFile(filepath.Join("app/chrome-extension", e.Name()))
 		must(err)
 		rest = append(rest, entry{"chrome-extension/" + e.Name(), 0o644, b})
 	}
@@ -156,12 +156,15 @@ func main() {
 <key>CFBundleVersion</key><string>` + ver + `</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSUIElement</key><true/>
-<key>NSAppleEventsUsageDescription</key><string>只用來讀取正在播放的歌名、封面和進度。</string>
+<key>NSAppleEventsUsageDescription</key><string>Only used to read the title, cover and position of the current song.</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hant</string></array>
 </dict></plist>
 `
 	writeZip("dist/"+name+"-mac.zip", with(
 		entry{app + "Info.plist", 0o644, []byte(plist)},
 		entry{app + "MacOS/" + name, 0o755, fat(bin[jobs[3]], bin[jobs[4]])},
+		entry{app + "Resources/zh-Hant.lproj/InfoPlist.strings", 0o644, []byte("NSAppleEventsUsageDescription = \"只用來讀取正在播放的歌名、封面和進度。\";\n")},
 		entry{app + "Resources/icon.icns", 0o644, icns(png)})...)
 	es, _ := os.ReadDir("dist")
 	for _, e := range es {

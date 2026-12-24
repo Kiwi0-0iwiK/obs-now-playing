@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"runtime"
 	"syscall"
 	"time"
@@ -100,7 +99,7 @@ func await(op *comObj) (*comObj, error) {
 	for end := time.Now().Add(2 * time.Second); info.i32(7) == 0; {
 		if time.Now().After(end) {
 			info.call(9)
-			return nil, errors.New("逾時")
+			return nil, errors.New(tr("timeout"))
 		}
 		time.Sleep(time.Millisecond)
 	}
@@ -127,7 +126,7 @@ func (p *winProvider) manager() (*comObj, error) {
 	defer hsDel.Call(*h)
 	f := new(*comObj)
 	if r, _, _ := roGetFac.Call(*h, uintptr(unsafe.Pointer(&iidStatics)), uintptr(unsafe.Pointer(f))); int32(r) < 0 {
-		return nil, fmt.Errorf("這個 Windows 版本不支援媒體資訊（需要 Windows 10 1809 以上）：%w", syscall.Errno(uint32(r)))
+		return nil, errors.New(tr("this version of Windows does not share media info (Windows 10 1809 or later is required): {0}", syscall.Errno(uint32(r))))
 	}
 	defer (*f).release()
 	op, err := (*f).obj(6)

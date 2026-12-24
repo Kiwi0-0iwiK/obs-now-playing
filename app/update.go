@@ -11,7 +11,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -90,21 +89,21 @@ func fetch(url string, limit int64, timeout time.Duration) ([]byte, error) {
 	req.Header.Set("User-Agent", binName)
 	r, err := (&http.Client{Timeout: timeout}).Do(req)
 	if err != nil {
-		return nil, errors.New("連不上 GitHub，請確認網路後再試一次。")
+		return nil, errors.New(tr("Could not reach GitHub. Check your connection and try again."))
 	}
 	defer r.Body.Close()
 	switch {
 	case r.StatusCode == http.StatusForbidden || r.StatusCode == http.StatusTooManyRequests:
-		return nil, errors.New("GitHub 暫時不接受查詢，請過一小時再試。")
+		return nil, errors.New(tr("GitHub is limiting requests right now. Try again in an hour."))
 	case r.StatusCode != http.StatusOK:
-		return nil, fmt.Errorf("GitHub 回應 %s", r.Status)
+		return nil, errors.New(tr("GitHub replied {0}.", r.Status))
 	}
 	b, err := io.ReadAll(io.LimitReader(r.Body, limit+1))
 	if err != nil {
-		return nil, errors.New("下載到一半斷線了，請再試一次。")
+		return nil, errors.New(tr("The download was interrupted. Please try again."))
 	}
 	if int64(len(b)) > limit {
-		return nil, errors.New("下載的檔案太大，不像是正確的更新檔。")
+		return nil, errors.New(tr("The download is too large to be a real update."))
 	}
 	return b, nil
 }
@@ -116,7 +115,7 @@ func (u *updater) check() (*release, error) {
 	}
 	var r release
 	if json.Unmarshal(b, &r) != nil || r.Tag == "" {
-		return nil, errors.New("看不懂 GitHub 的回應。")
+		return nil, errors.New(tr("Could not understand the reply from GitHub."))
 	}
 	u.found = &r
 	return &r, nil
@@ -132,11 +131,11 @@ func (r *release) download() ([]byte, error) {
 			return nil, err
 		}
 		if h := sha256.Sum256(b); a.Digest != "sha256:"+hex.EncodeToString(h[:]) {
-			return nil, errors.New("下載的檔案不完整，沒有更新。請再試一次。")
+			return nil, errors.New(tr("The download was incomplete, so nothing was changed. Please try again."))
 		}
 		return b, nil
 	}
-	return nil, errors.New("這個版本沒有提供你的系統用的檔案。")
+	return nil, errors.New(tr("This release has no download for your system."))
 }
 
 // unpack 解開 zip 或 tar.gz，只留名稱安全的一般檔案。
@@ -144,7 +143,7 @@ func unpack(b []byte) (map[string][]byte, error) {
 	out := map[string][]byte{}
 	add := func(name string, r io.Reader) error {
 		if !filepath.IsLocal(filepath.FromSlash(name)) {
-			return errors.New("更新檔裡有不正常的路徑，沒有更新。")
+			return errors.New(tr("The update contains an invalid path, so nothing was changed."))
 		}
 		d, err := io.ReadAll(io.LimitReader(r, maxPackage))
 		out[name] = d
@@ -209,7 +208,9 @@ func bundleOf(exe string) string {
 	return ""
 }
 
-var errReadOnly = errors.New("程式所在的資料夾不能寫入，沒辦法自動更新。請到下載頁手動更新。")
+func errReadOnly() error {
+	return errors.New(tr("The app cannot write to its own folder, so it cannot update itself. Please update from the download page."))
+}
 
 // stage 把新版放到旁邊，還不動原本的。
 func stage(exe string, files map[string][]byte) (s swap, err error) {
@@ -222,23 +223,23 @@ func stage(exe string, files map[string][]byte) (s swap, err error) {
 			b = files[binName+".exe"]
 		}
 		if len(b) == 0 {
-			return s, errors.New("更新檔裡沒有程式，沒有更新。")
+			return s, errors.New(tr("The update does not contain the app, so nothing was changed."))
 		}
 		if os.WriteFile(s.fresh, b, 0o755) != nil {
 			s.clean()
-			return s, errReadOnly
+			return s, errReadOnly()
 		}
 		return s, nil
 	}
 	if strings.Contains(exe, "/AppTranslocation/") {
-		return s, errors.New("請先把程式移到「應用程式」，再從那裡打開，才能自動更新。")
+		return s, errors.New(tr("Move the app to the Applications folder and open it from there first."))
 	}
 	if len(files[appPrefix+"MacOS/"+binName]) == 0 {
-		return s, errors.New("更新檔裡沒有程式，沒有更新。")
+		return s, errors.New(tr("The update does not contain the app, so nothing was changed."))
 	}
 	tmp, err := os.MkdirTemp(filepath.Dir(app), updatePrefix)
 	if err != nil {
-		return s, errReadOnly
+		return s, errReadOnly()
 	}
 	s = swap{cur: app, fresh: filepath.Join(tmp, "new.app"), old: filepath.Join(tmp, "old.app"), tmp: tmp}
 	s.bin = filepath.Join(s.fresh, "Contents", "MacOS", binName)
@@ -257,7 +258,7 @@ func stage(exe string, files map[string][]byte) (s swap, err error) {
 		}
 		if err != nil {
 			s.clean()
-			return s, errReadOnly
+			return s, errReadOnly()
 		}
 	}
 	return s, nil
@@ -277,7 +278,7 @@ func (s swap) try(want string) error {
 	defer cancel()
 	out, err := exec.CommandContext(ctx, s.bin, "-version").Output()
 	if err != nil || strings.TrimSpace(string(out)) != want {
-		return errors.New("新版在這台電腦上跑不起來，沒有更新。可能是被防毒軟體擋下，請到下載頁手動更新。")
+		return errors.New(tr("The new version does not run on this computer, so nothing was changed. Antivirus software may be blocking it. Please update from the download page."))
 	}
 	return nil
 }
@@ -298,13 +299,13 @@ func (s swap) apply() error {
 		os.Remove(s.old)
 	}
 	if rename(s.cur, s.old) != nil {
-		return errReadOnly
+		return errReadOnly()
 	}
 	if err := rename(s.fresh, s.cur); err != nil {
 		if rename(s.old, s.cur) != nil {
-			return fmt.Errorf("更新失敗，而且沒辦法放回舊版。舊版在 %s，請把它改回原本的名稱。", s.old)
+			return errors.New(tr("The update failed and the previous version could not be put back. It is at {0}. Please rename it to its original name.", s.old))
 		}
-		return errReadOnly
+		return errReadOnly()
 	}
 	return nil
 }
@@ -372,7 +373,9 @@ func extras(exe string, files map[string][]byte) string {
 		base, isExt := strings.CutPrefix(name, "chrome-extension/")
 		switch {
 		case isExt && here:
-			ok = os.WriteFile(filepath.Join(ext, filepath.Base(base)), b, 0o644) == nil && ok
+			f := filepath.Join(ext, filepath.FromSlash(base)) // 路徑在 unpack 檢查過
+			os.MkdirAll(filepath.Dir(f), 0o755)
+			ok = os.WriteFile(f, b, 0o644) == nil && ok
 		case plain && (name == "README.md" || name == "THIRD-PARTY-LICENSES.txt"):
 			os.WriteFile(filepath.Join(dir, name), b, 0o644)
 		}
@@ -391,7 +394,7 @@ func extras(exe string, files map[string][]byte) string {
 func (u *updater) install(exe string) (ext string, restart func(), err error) {
 	r := u.found
 	if r == nil || !newer(r.Tag, version) {
-		return "", nil, errors.New("沒有可以更新的版本，請先按「檢查更新」。")
+		return "", nil, errors.New(tr("There is nothing to install. Press Check for updates first."))
 	}
 	b, err := r.download()
 	if err != nil {
@@ -418,7 +421,7 @@ func (u *updater) install(exe string) (ext string, restart func(), err error) {
 
 func (s *server) checkUpdate(w http.ResponseWriter, r *http.Request) {
 	if !s.upd.mu.TryLock() {
-		http.Error(w, "正在更新，請稍等。", http.StatusConflict)
+		http.Error(w, tr("An update is already in progress. Please wait."), http.StatusConflict)
 		return
 	}
 	defer s.upd.mu.Unlock()
@@ -432,7 +435,7 @@ func (s *server) checkUpdate(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) installUpdate(w http.ResponseWriter, r *http.Request) {
 	if !s.upd.mu.TryLock() {
-		http.Error(w, "正在更新，請稍等。", http.StatusConflict)
+		http.Error(w, tr("An update is already in progress. Please wait."), http.StatusConflict)
 		return
 	}
 	done := false
