@@ -33,15 +33,15 @@ async function read(t) {
 let turn = 0;
 async function report() {
   const mine = ++turn;
-  const tabs = await chrome.tabs.query({ audible: true });
-  const list = await Promise.all(tabs.filter(t => t.url?.startsWith('http')).map(read));
-  if (mine !== turn) return; // 有更新的一次在跑，用那次的
-  // 程式可能比較晚開，出聲的時候每 30 秒補送一次；沒聲音就不再醒來
-  if (list.length) chrome.alarms.create('again', { delayInMinutes: .5 });
-  else chrome.alarms.clear('again');
   try {
+    const tabs = await chrome.tabs.query({ audible: true });
+    const list = await Promise.all(tabs.filter(t => t.url?.startsWith('http')).map(read));
+    if (mine !== turn) return; // 有更新的一次在跑，用那次的
+    // 程式可能比較晚開，出聲的時候每 30 秒補送一次；沒聲音就不再醒來
+    if (list.length) await chrome.alarms.create('again', { periodInMinutes: .5 });
+    else await chrome.alarms.clear('again');
     await fetch(URL_SITE + '?b=' + browser, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(list) });
-  } catch { /* 程式沒開 */ }
+  } catch { /* 程式沒開，或 Chrome 剛好停掉這個背景程式（No SW）：下次再送 */ }
 }
 // 標題常比歌曲資訊早一點換，過一會再讀一次
 let later;
